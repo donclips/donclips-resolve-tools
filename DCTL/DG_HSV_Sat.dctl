@@ -1,0 +1,11 @@
+// DG PowerGrade - HSV Saturation (subtractive-style sat boost, like an HSV node with only channel 2 + gain)
+// Keeps Value (max channel) fixed and scales saturation. Works on DaVinci Intermediate values.
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    const float k = 1.15f;   // saturation gain
+    float v = _fmaxf(p_R, _fmaxf(p_G, p_B));
+    float r = v - (v - p_R) * k;
+    float g = v - (v - p_G) * k;
+    float b = v - (v - p_B) * k;
+    return make_float3(_fmaxf(r, 0.0f), _fmaxf(g, 0.0f), _fmaxf(b, 0.0f));
+}

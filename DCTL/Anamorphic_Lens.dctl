@@ -1,0 +1,221 @@
+// ============================================================================
+//  Anamorphic Lens Look  —  DaVinci Resolve Studio DCTL
+//  Color > OpenFX > ResolveFX Color > DCTL  (not in a LUT slot)
+//  Strength sliders multiply the preset value (1.0 = preset).
+// ============================================================================
+
+DEFINE_UI_PARAMS(preset, 🎬 Lens Preset, DCTLUI_COMBO_BOX, 0, { LP_VINTAGE, LP_MODERN, LP_BUDGET, LP_BLUE, LP_NEUTRAL }, { Vintage warm, Modern clean, Budget anamorphic, Blue coated, Neutral })
+DEFINE_UI_PARAMS(amount, ⭐ Amount, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)
+DEFINE_UI_PARAMS(focusX, 🎯 Focus X, DCTLUI_SLIDER_FLOAT, 0.5, 0.0, 1.0, 0.001)
+DEFINE_UI_PARAMS(focusY, 🎯 Focus Y, DCTLUI_SLIDER_FLOAT, 0.5, 0.0, 1.0, 0.001)
+DEFINE_UI_PARAMS(focusSize, 🎯 Focus Size, DCTLUI_SLIDER_FLOAT, 0.45, 0.05, 1.5, 0.001)
+DEFINE_UI_PARAMS(focusSoft, 🎯 Focus Soft, DCTLUI_SLIDER_FLOAT, 0.4, 0.05, 1.0, 0.01)
+DEFINE_UI_PARAMS(bokehAmt, 🫧 Bokeh Blur, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(bokehPop, ✨ Bokeh Glow, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(ovalMul, 🥚 Oval Shape, DCTLUI_SLIDER_FLOAT, 1.0, 0.5, 1.5, 0.01)
+DEFINE_UI_PARAMS(edgeMul, 🌫 Edge Soft, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(distMul, 🔭 Distortion, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(caMul, 🌈 Color Fringe, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(vigMul, ⚫ Vignette, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(bloomMul, 💡 Bloom, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(bloomThr, 💡 Bloom Threshold, DCTLUI_SLIDER_FLOAT, 0.8, 0.2, 1.5, 0.01)
+DEFINE_UI_PARAMS(veilMul, 🌁 Haze, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(tintMul, 🎨 Lens Color, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(lbOffset, 📐 Letterbox Y, DCTLUI_SLIDER_FLOAT, 0.0, -0.3, 0.3, 0.001)
+DEFINE_UI_PARAMS(letterbox, 📐 Letterbox, DCTLUI_COMBO_BOX, 1, { LB_OFF, LB_239, LB_200, LB_185 }, { Off, 2.39 Cinema, 2.00 Univisium, 1.85 Flat })
+DEFINE_UI_PARAMS(quality, 🚀 Quality, DCTLUI_COMBO_BOX, 0, { Q_FAST, Q_RENDER }, { Fast playback, Best render })
+DEFINE_UI_PARAMS(showFocus, 👁 Show Focus, DCTLUI_CHECK_BOX, 0)
+
+typedef struct
+{
+    float blur, sq, edge, dist, ca, vig, bloom, veil, tintAmt;
+    float3 tint;
+    float3 bloomTint;
+} LensLook;
+
+__DEVICE__ float3 f3(float a, float b, float c) { return make_float3(a, b, c); }
+
+__DEVICE__ LensLook getLens(int p)
+{
+    LensLook L;
+    if (p == 0) {
+        L.blur = 0.70f; L.sq = 1.8f; L.edge = 0.6f; L.dist = 0.15f; L.ca = 0.6f; L.vig = 0.5f; L.bloom = 0.6f; L.veil = 0.35f;
+        L.tintAmt = 0.4f; L.tint = f3(1.0f, 0.86f, 0.66f); L.bloomTint = f3(1.0f, 0.80f, 0.60f);
+    } else if (p == 1) {
+        L.blur = 0.45f; L.sq = 1.5f; L.edge = 0.3f; L.dist = 0.05f; L.ca = 0.2f; L.vig = 0.25f; L.bloom = 0.3f; L.veil = 0.10f;
+        L.tintAmt = 0.0f; L.tint = f3(1.0f, 1.0f, 1.0f); L.bloomTint = f3(0.92f, 0.96f, 1.0f);
+    } else if (p == 2) {
+        L.blur = 0.80f; L.sq = 2.0f; L.edge = 0.8f; L.dist = 0.30f; L.ca = 1.3f; L.vig = 0.6f; L.bloom = 0.8f; L.veil = 0.30f;
+        L.tintAmt = 0.1f; L.tint = f3(1.0f, 0.95f, 0.90f); L.bloomTint = f3(1.0f, 0.90f, 0.80f);
+    } else if (p == 3) {
+        L.blur = 0.60f; L.sq = 1.8f; L.edge = 0.5f; L.dist = 0.12f; L.ca = 0.5f; L.vig = 0.45f; L.bloom = 0.9f; L.veil = 0.25f;
+        L.tintAmt = 0.6f; L.tint = f3(0.76f, 0.88f, 1.0f); L.bloomTint = f3(0.60f, 0.80f, 1.0f);
+    } else {
+        L.blur = 0.60f; L.sq = 1.8f; L.edge = 0.5f; L.dist = 0.12f; L.ca = 0.5f; L.vig = 0.4f; L.bloom = 0.5f; L.veil = 0.20f;
+        L.tintAmt = 0.0f; L.tint = f3(1.0f, 1.0f, 1.0f); L.bloomTint = f3(1.0f, 1.0f, 1.0f);
+    }
+    return L;
+}
+
+__DEVICE__ float sat01(float v) { return _fminf(_fmaxf(v, 0.0f), 1.0f); }
+
+__DEVICE__ float sstep(float e0, float e1, float x)
+{
+    float t = sat01((x - e0) / (e1 - e0));
+    return t * t * (3.0f - 2.0f * t);
+}
+
+__DEVICE__ int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+__DEVICE__ float tapN(__TEXTURE__ t, int w, int h, float x, float y)
+{
+    return _tex2D(t, clampi((int)(x + 0.5f), 0, w - 1), clampi((int)(y + 0.5f), 0, h - 1));
+}
+
+__DEVICE__ float tapB(__TEXTURE__ t, int w, int h, float x, float y)
+{
+    float fx = _floorf(x), fy = _floorf(y);
+    float ax = x - fx, ay = y - fy;
+    int x0 = clampi((int)fx, 0, w - 1), x1 = clampi((int)fx + 1, 0, w - 1);
+    int y0 = clampi((int)fy, 0, h - 1), y1 = clampi((int)fy + 1, 0, h - 1);
+    float a = _tex2D(t, x0, y0), b = _tex2D(t, x1, y0);
+    float c = _tex2D(t, x0, y1), d = _tex2D(t, x1, y1);
+    return (a + (b - a) * ax) + ((c + (d - c) * ax) - (a + (b - a) * ax)) * ay;
+}
+
+__DEVICE__ float hash2(float x, float y)
+{
+    float s = _sinf(x * 12.9898f + y * 78.233f) * 43758.5453f;
+    return s - _floorf(s);
+}
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)
+{
+    float w = (float)p_Width;
+    float h = (float)p_Height;
+    float u = ((float)p_X + 0.5f) / w;
+    float v = ((float)p_Y + 0.5f) / h;
+    float aspect = w / h;
+
+    if (letterbox != LB_OFF) {
+        float target = (letterbox == LB_239) ? 2.39f : ((letterbox == LB_200) ? 2.0f : 1.85f);
+        if (aspect < target) {
+            float bar = 0.5f * (1.0f - aspect / target);
+            if (v < bar + lbOffset || v > 1.0f - bar + lbOffset) return make_float3(0.0f, 0.0f, 0.0f);
+        }
+    }
+
+    LensLook L = getLens((int)preset);
+    float A = amount;
+    float blurK  = L.blur  * bokehAmt * A;
+    float sq     = 1.0f + (L.sq - 1.0f) * ovalMul;
+    float edgeK  = L.edge  * edgeMul  * A;
+    float distK  = L.dist  * distMul  * A;
+    float caK    = L.ca    * caMul    * A;
+    float vigK   = _fminf(L.vig * vigMul * A, 1.0f);
+    float bloomK = L.bloom * bloomMul * A;
+    float veilK  = _fminf(L.veil * veilMul * A, 1.0f);
+    float tintK  = _fminf(L.tintAmt * tintMul * A, 1.5f);
+
+    float cx = u - 0.5f;
+    float cy = v - 0.5f;
+
+    float k  = distK * (cx * cx * 4.0f + cy * cy * 1.5f);
+    float sc = (1.0f + k) / (1.0f + distK);
+    float r2 = (cx * cx * 4.0f + cy * cy * 4.0f) * 0.5f;
+    float cs = caK * 0.004f * r2 * 4.0f;
+
+    float xG = (0.5f + cx * sc) * w - 0.5f;
+    float yG = (0.5f + cy * sc) * h - 0.5f;
+    float xR = (0.5f + cx * sc * (1.0f + cs)) * w - 0.5f;
+    float yR = (0.5f + cy * sc * (1.0f + cs)) * h - 0.5f;
+    float xB = (0.5f + cx * sc * (1.0f - cs)) * w - 0.5f;
+    float yB = (0.5f + cy * sc * (1.0f - cs)) * h - 0.5f;
+
+    float fdx = (u - focusX) * aspect / 1.6f;
+    float fdy = (v - focusY);
+    float fd  = _sqrtf(fdx * fdx + fdy * fdy) / focusSize;
+    float m   = sstep(1.0f - focusSoft, 1.0f + focusSoft, fd);
+    float edge = sstep(0.3f, 1.0f, _fabs(cx) * 2.0f) * edgeK;
+    m = _fmaxf(m, _fminf(edge, 1.0f) * 0.8f);
+
+    float rad = blurK * m * 0.035f * h;
+    float3 col;
+    if (rad < 0.75f) {
+        col = make_float3(tapB(p_TexR, p_Width, p_Height, xR, yR),
+                          tapB(p_TexG, p_Width, p_Height, xG, yG),
+                          tapB(p_TexB, p_Width, p_Height, xB, yB));
+    } else {
+        int N = (quality == Q_FAST) ? 28 : 72;
+        float rot = hash2((float)p_X, (float)p_Y) * 6.28318f;
+        float sr = 0.0f, sg = 0.0f, sb = 0.0f, ws = 0.0f;
+        for (int i = 0; i < N; i++) {
+            float fi = (float)i;
+            float rr = _sqrtf((fi + 0.5f) / (float)N) * rad;
+            float an = fi * 2.39996f + rot;
+            float ox = _cosf(an) * rr / sq;
+            float oy = _sinf(an) * rr;
+            float r = tapN(p_TexR, p_Width, p_Height, xR + ox, yR + oy);
+            float g = tapN(p_TexG, p_Width, p_Height, xG + ox, yG + oy);
+            float b = tapN(p_TexB, p_Width, p_Height, xB + ox, yB + oy);
+            float l = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+            float wgt = 1.0f + _fmaxf(l - 0.6f, 0.0f) * 6.0f * bokehPop * m;
+            sr += r * wgt; sg += g * wgt; sb += b * wgt; ws += wgt;
+        }
+        float3 blurred = make_float3(sr / ws, sg / ws, sb / ws);
+        float3 sharp = make_float3(tapB(p_TexR, p_Width, p_Height, xR, yR),
+                                   tapB(p_TexG, p_Width, p_Height, xG, yG),
+                                   tapB(p_TexB, p_Width, p_Height, xB, yB));
+        float mixK = sstep(0.75f, 3.0f, rad);
+        col = make_float3(sharp.x + (blurred.x - sharp.x) * mixK,
+                          sharp.y + (blurred.y - sharp.y) * mixK,
+                          sharp.z + (blurred.z - sharp.z) * mixK);
+    }
+
+    if (bloomK > 0.0f) {
+        int NB = (quality == Q_FAST) ? 20 : 40;
+        float span = 0.06f * w;
+        float jx = hash2((float)p_X * 1.7f, (float)p_Y * 0.3f) - 0.5f;
+        float jy = hash2((float)p_Y * 2.3f, (float)p_X * 0.7f) - 0.5f;
+        float br = 0.0f, bg = 0.0f, bb = 0.0f, bw = 0.0f;
+        for (int i = -NB; i <= NB; i++) {
+            float t = ((float)i + jx) / (float)NB;
+            float wt = _expf(-_fabs(t) * 3.0f);
+            float yo = jy * 0.006f * h * (1.0f - _fabs(t));
+            float r = tapB(p_TexR, p_Width, p_Height, xG + t * span, yG + yo);
+            float g = tapB(p_TexG, p_Width, p_Height, xG + t * span, yG + yo);
+            float b = tapB(p_TexB, p_Width, p_Height, xG + t * span, yG + yo);
+            float l = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+            float kk = _fmaxf(l - bloomThr, 0.0f) / _fmaxf(l, 1e-4f);
+            br += r * kk * wt; bg += g * kk * wt; bb += b * kk * wt; bw += wt;
+        }
+        float s = bloomK * 0.9f / bw;
+        col = make_float3(col.x + br * s * L.bloomTint.x, col.y + bg * s * L.bloomTint.y, col.z + bb * s * L.bloomTint.z);
+    }
+
+    float3 tintC = make_float3(1.0f + (L.tint.x - 1.0f) * tintK,
+                               1.0f + (L.tint.y - 1.0f) * tintK,
+                               1.0f + (L.tint.z - 1.0f) * tintK);
+    if (veilK > 0.0f) {
+        float lift = 0.04f * veilK;
+        col = make_float3(col.x * (1.0f - 0.3f * veilK) + lift * tintC.x,
+                          col.y * (1.0f - 0.3f * veilK) + lift * tintC.y,
+                          col.z * (1.0f - 0.3f * veilK) + lift * tintC.z);
+    }
+    float tm = 0.25f;
+    col = make_float3(col.x * (1.0f + (tintC.x - 1.0f) * tm),
+                      col.y * (1.0f + (tintC.y - 1.0f) * tm),
+                      col.z * (1.0f + (tintC.z - 1.0f) * tm));
+
+    float vx = cx, vy = cy * 1.25f;
+    float vv = _sqrtf(vx * vx + vy * vy) * 1.4f;
+    float vig = 1.0f - vigK * sstep(0.35f, 1.0f, vv);
+    col = make_float3(col.x * vig, col.y * vig, col.z * vig);
+
+    if (showFocus) {
+        float ring = _fabs(fd - 1.0f) < (0.006f / focusSize) ? 1.0f : 0.0f;
+        float ring2 = (_fabs(fd - (1.0f - focusSoft)) < (0.004f / focusSize) || _fabs(fd - (1.0f + focusSoft)) < (0.004f / focusSize)) ? 0.5f : 0.0f;
+        col = make_float3(col.x + ring2 * 0.3f, col.y + ring + ring2, col.z + ring2 * 0.3f);
+    }
+    return col;
+}

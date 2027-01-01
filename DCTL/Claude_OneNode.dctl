@@ -1,0 +1,506 @@
+// Claude One Node v1.3 - all-in-one cinematic grade in a single node.
+// Original code: light, balance, color, skin key, teal & orange, print film,
+// halation, bloom, sharpen, skin smoothing, vignette, animated grain.
+// v1.2: Shadow Toe rebuilt (+ deep film blacks / - lifted soft shadows),
+//       Rolloff and Toe now follow the Film Look checkbox only.
+// v1.3: new looks added to the Film Stock list (DonClips looks, Kodak / Fuji / CineStill style film stocks).
+//       The film styles are matched by eye, not measured, and are not affiliated with
+//       or endorsed by Kodak, Fujifilm or CineStill.
+//       The first three stocks and every control are unchanged, so old grades keep their look.
+
+DEFINE_UI_PARAMS(inSpace, 🎛️ Input Color Space, DCTLUI_COMBO_BOX, 0, { SPACE_DI, SPACE_G24 }, { DaVinci Intermediate, Rec709 Gamma 2.4 })
+
+DEFINE_UI_PARAMS(exposure, ☀️ Exposure, DCTLUI_SLIDER_FLOAT, 0.0, -4.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(contrast, 🌗 Contrast, DCTLUI_SLIDER_FLOAT, 1.05, 0.5, 2.0, 0.01)
+DEFINE_UI_PARAMS(shadows, 🌑 Shadows, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(highlights, 🌕 Highlights, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(blacks, ⚫ Blacks, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(whites, ⚪ Whites, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(temp, 🌡️ Temperature, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(tint, 💜 Tint, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(saturation, 🎨 Saturation, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)
+DEFINE_UI_PARAMS(vibrance, 🌈 Vibrance, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(colDensity, 🍷 Color Density, DCTLUI_SLIDER_FLOAT, 0.3, 0.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(showMask, 👁️ Show Skin Mask, DCTLUI_CHECK_BOX, 0)
+DEFINE_UI_PARAMS(skinCenter, 🙂 Skin Key Hue, DCTLUI_SLIDER_FLOAT, 25.0, 0.0, 60.0, 0.5)
+DEFINE_UI_PARAMS(skinWidth, 🙂 Skin Key Range, DCTLUI_SLIDER_FLOAT, 22.0, 5.0, 50.0, 0.5)
+DEFINE_UI_PARAMS(skinProtect, 🛡️ Skin Protect, DCTLUI_SLIDER_FLOAT, 0.7, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(skinHue, 🙂 Skin Hue, DCTLUI_SLIDER_FLOAT, 0.0, -15.0, 15.0, 0.1)
+DEFINE_UI_PARAMS(skinSat, 🙂 Skin Saturation, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(skinLum, 🙂 Skin Brightness, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(skinSmooth, 💆 Skin Smoothing, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(toAmount, 🎬 Teal Orange, DCTLUI_SLIDER_FLOAT, 0.4, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(tealHue, 🩵 Teal Hue, DCTLUI_SLIDER_FLOAT, 195.0, 160.0, 230.0, 1.0)
+DEFINE_UI_PARAMS(orangeHue, 🧡 Orange Hue, DCTLUI_SLIDER_FLOAT, 30.0, 10.0, 50.0, 1.0)
+
+DEFINE_UI_PARAMS(filmOn, 🎞️ Film Look, DCTLUI_CHECK_BOX, 1)
+DEFINE_UI_PARAMS(stock, 🎞️ Film Stock, DCTLUI_COMBO_BOX, 0, { STOCK_WARM, STOCK_COOL, STOCK_NEUTRAL, STOCK_B_SING, STOCK_B_WARM, STOCK_B_COOL, STOCK_K2383, STOCK_K250D, STOCK_K500T, STOCK_PORTRA, STOCK_GOLD, STOCK_KCHROME, STOCK_ETERNA, STOCK_F3513, STOCK_F400H, STOCK_VELVIA, STOCK_CLASSIC, STOCK_CINE800, STOCK_TRIX, STOCK_ACROS }, { Warm Print, Cool Print, Neutral Print, DonClips Performance, DonClips Story Warm, DonClips Story Cool, Kodak 2383 style, Kodak Vision3 250D style, Kodak Vision3 500T style, Kodak Portra 400 style, Kodak Gold 200 style, Kodachrome 64 style, Fuji Eterna style, Fuji 3513 style, Fuji Pro 400H style, Fuji Velvia 50 style, Fuji Classic Chrome style, CineStill 800T style, Kodak Tri-X BW style, Fuji Acros BW style })
+DEFINE_UI_PARAMS(filmMix, 🎞️ Film Strength, DCTLUI_SLIDER_FLOAT, 0.8, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(rolloff, 🌤️ Highlight Rolloff, DCTLUI_SLIDER_FLOAT, 0.6, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(toe, 🌘 Shadow Toe, DCTLUI_SLIDER_FLOAT, 0.3, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(fade, 🌫️ Fade, DCTLUI_SLIDER_FLOAT, 0.15, 0.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(halation, 🔴 Halation, DCTLUI_SLIDER_FLOAT, 0.3, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(bloom, 💡 Bloom, DCTLUI_SLIDER_FLOAT, 0.1, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(glowRadius, ⭕ Glow Radius, DCTLUI_SLIDER_FLOAT, 0.4, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(sharpen, 🔍 Sharpen, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(vigAmount, 🕳️ Vignette, DCTLUI_SLIDER_FLOAT, 0.2, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(vigSize, 🕳️ Vignette Size, DCTLUI_SLIDER_FLOAT, 0.5, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(grain, 🌾 Grain, DCTLUI_SLIDER_FLOAT, 0.2, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(grainSize, 🌾 Grain Size, DCTLUI_SLIDER_FLOAT, 1.5, 1.0, 4.0, 0.1)
+
+#define LOG2E 1.44269504f
+#define PI_F 3.14159265f
+
+__DEVICE__ float log2_(float x) { return _logf(x) * LOG2E; }
+__DEVICE__ float exp2_(float x) { return _powf(2.0f, x); }
+__DEVICE__ float tanh_(float x) { float e = _expf(2.0f * x); return (e - 1.0f) / (e + 1.0f); }
+__DEVICE__ float mix_(float a, float b, float t) { return a + (b - a) * t; }
+__DEVICE__ float smooth_(float a, float b, float x) {
+    float t = _fminf(_fmaxf((x - a) / (b - a), 0.0f), 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+__DEVICE__ float luma(float r, float g, float b) { return 0.2126f * r + 0.7152f * g + 0.0722f * b; }
+__DEVICE__ float hdiff(float h, float c) { return _fmod(h - c + 540.0f, 360.0f) - 180.0f; }
+__DEVICE__ int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+__DEVICE__ float hash3(float x, float y, float f) {
+    float v = _sinf(_fmod(x, 1024.0f) * 12.9898f + _fmod(y, 1024.0f) * 78.233f + _fmod(f, 997.0f) * 37.719f) * 43758.5453f;
+    return v - _floorf(v);
+}
+__DEVICE__ float vnoise(float x, float y, float f) {
+    float ix = _floorf(x), iy = _floorf(y);
+    float fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3.0f - 2.0f * fx);
+    fy = fy * fy * (3.0f - 2.0f * fy);
+    float a = hash3(ix, iy, f), b = hash3(ix + 1.0f, iy, f);
+    float c = hash3(ix, iy + 1.0f, f), d = hash3(ix + 1.0f, iy + 1.0f, f);
+    return mix_(mix_(a, b, fx), mix_(c, d, fx), fy);
+}
+
+__DEVICE__ float decode(float x, int sp) {
+    if (sp == 0) {
+        if (x <= 0.02740668f) return x / 10.44426855f;
+        return exp2_(x / 0.07329248f - 7.0f) - 0.0075f;
+    }
+    return x < 0.0f ? -_powf(-x, 2.4f) : _powf(x, 2.4f);
+}
+__DEVICE__ float encode(float x, int sp) {
+    if (sp == 0) {
+        if (x <= 0.00262409f) return x * 10.44426855f;
+        return (log2_(x + 0.0075f) + 7.0f) * 0.07329248f;
+    }
+    return _powf(_fmaxf(x, 0.0f), 1.0f / 2.4f);
+}
+
+__DEVICE__ float tone(float x, float shd, float hil, float blk, float wht, float con,
+                      float chCon, float chOff, float roll, float toeAmt)
+{
+    float e = log2_(_fmaxf(x, 1.0e-6f) / 0.18f);
+    float wsh = 1.0f / (1.0f + _expf(1.5f * (e + 1.0f)));
+    float whl = 1.0f / (1.0f + _expf(-1.5f * (e - 1.0f)));
+    float wbk = 1.0f / (1.0f + _expf(2.0f * (e + 3.5f)));
+    float wwt = 1.0f / (1.0f + _expf(-2.0f * (e - 2.5f)));
+    e += 1.5f * shd * wsh + 1.5f * hil * whl + 1.5f * blk * wbk + 1.5f * wht * wwt;
+    e = e * con * chCon + chOff;
+    if (roll > 0.0f) {
+        float S = 4.0f - 2.5f * roll;
+        if (e > S) e = S + 2.5f * tanh_((e - S) / 2.5f);
+    }
+    // film toe: starts just under mid grey, grows into the shadows.
+    // + : deeper, denser film blacks   - : lifted, soft shadow detail
+    if (toeAmt != 0.0f) {
+        float w = smooth_(-0.3f, -4.0f, e);
+        e -= 1.5f * toeAmt * w;
+    }
+    return 0.18f * exp2_(e);
+}
+
+__DEVICE__ float3 rgb2hsv(float r, float g, float b) {
+    float mx = _fmaxf(r, _fmaxf(g, b));
+    float mn = _fminf(r, _fminf(g, b));
+    float d = mx - mn;
+    float h = 0.0f;
+    if (d > 1.0e-6f) {
+        if (mx == r)      h = 60.0f * _fmod((g - b) / d + 6.0f, 6.0f);
+        else if (mx == g) h = 60.0f * ((b - r) / d + 2.0f);
+        else              h = 60.0f * ((r - g) / d + 4.0f);
+    }
+    float s = mx > 1.0e-6f ? d / mx : 0.0f;
+    return make_float3(h, s, mx);
+}
+__DEVICE__ float3 hsv2rgb(float h, float s, float v) {
+    h = _fmod(_fmod(h, 360.0f) + 360.0f, 360.0f) / 60.0f;
+    float c = v * s;
+    float x = c * (1.0f - _fabs(_fmod(h, 2.0f) - 1.0f));
+    float m = v - c;
+    float r, g, b;
+    if (h < 1.0f)      { r = c; g = x; b = 0.0f; }
+    else if (h < 2.0f) { r = x; g = c; b = 0.0f; }
+    else if (h < 3.0f) { r = 0.0f; g = c; b = x; }
+    else if (h < 4.0f) { r = 0.0f; g = x; b = c; }
+    else if (h < 5.0f) { r = x; g = 0.0f; b = c; }
+    else               { r = c; g = 0.0f; b = x; }
+    return make_float3(r + m, g + m, b + m);
+}
+
+__DEVICE__ float skinKey(float r, float g, float b, float center, float width) {
+    float3 hsv = rgb2hsv(_fmaxf(r, 0.0f), _fmaxf(g, 0.0f), _fmaxf(b, 0.0f));
+    float dh = _fabs(hdiff(hsv.x, center));
+    float wh = 1.0f - smooth_(width * 0.5f, width, dh);
+    float ws = smooth_(0.04f, 0.12f, hsv.y) * (1.0f - smooth_(0.55f, 0.8f, hsv.y));
+    float wv = smooth_(0.08f, 0.2f, hsv.z);
+    return wh * ws * wv;
+}
+
+// ---- v1.3 presets: one row per Film Stock entry after the first three ----
+// exposure, contrast, toe, shoulder | mid tint RGB | shadow tint RGB | highlight tint RGB |
+// saturation, density | hue shift (deg) R Y G C B M | saturation R Y G C B M |
+// shadow sat, highlight sat | print black RGB | black & white, spare
+#define PN 33
+__CONSTANT__ float PRESET[561] = {
+    /* DonClips Performance */
+    -0.3672f, 1.3171f, 0.2135f, 0.3089f, 0.0104f, 0.0903f, -0.1881f, -0.1534f, -0.0170f, -0.0239f, 0.3762f, 0.3624f, 0.1385f, 1.0032f, -0.0000f, -16.4014f, -6.3384f, -0.4468f, 0.0040f, -0.0000f, 0.0000f, 1.1159f, 0.7986f, 1.0032f, 1.0003f, 1.0000f, 1.0000f, 0.8095f, 0.6000f, 0.9500f, 0.9500f, 0.9500f, 0.0000f,
+    /* DonClips Story Warm */
+    -0.4486f, 1.2278f, 0.0825f, 0.4329f, 0.1107f, 0.2688f, -0.2324f, 0.2671f, -0.1674f, -0.4000f, 0.2558f, 0.2391f, -0.0364f, 0.9972f, -0.0000f, -8.4672f, -14.0437f, -12.6421f, 15.1483f, 0.0527f, 3.0873f, 1.1066f, 0.8775f, 0.7883f, 0.6020f, 0.9072f, 0.9980f, 1.0715f, 0.6000f, 0.9500f, 0.9500f, 0.9500f, 0.0000f,
+    /* DonClips Story Cool */
+    -0.2944f, 1.1235f, 0.2931f, 0.6025f, -0.2502f, 0.0957f, 0.1450f, -0.1222f, -0.2726f, 0.1737f, 0.4000f, 0.3765f, 0.1780f, 0.9332f, 0.0070f, -0.1086f, -10.6788f, 1.8220f, -3.6183f, 4.5362f, 19.9993f, 1.0458f, 0.6931f, 0.6000f, 0.6016f, 0.8892f, 1.0607f, 0.7261f, 0.6000f, 0.9500f, 0.9500f, 0.9500f, 0.0000f,
+    /* Kodak 2383 Print */
+    -0.0500f, 1.1600f, 0.2500f, 0.1500f, 0.0200f, 0.0000f, -0.0300f, -0.1000f, 0.0200f, 0.0600f, 0.0800f, 0.0200f, -0.1000f, 1.0000f, 0.3500f, 4.0000f, -4.0000f, 10.0000f, 6.0000f, -6.0000f, 4.0000f, 1.0500f, 1.0000f, 0.8000f, 1.0000f, 0.9000f, 0.9500f, 0.8500f, 0.9000f, 0.9000f, 0.9500f, 1.0000f, 0.0000f,
+    /* Kodak Vision3 250D */
+    0.0500f, 1.0000f, -0.0500f, 0.2000f, 0.0400f, 0.0000f, -0.0500f, 0.0000f, 0.0100f, 0.0200f, 0.0500f, 0.0100f, -0.0700f, 1.0400f, 0.1500f, 3.0000f, -2.0000f, 5.0000f, 3.0000f, -3.0000f, 0.0000f, 1.0000f, 1.0200f, 0.8800f, 0.9500f, 0.9500f, 0.9500f, 0.9000f, 0.9000f, 0.9500f, 0.9500f, 0.9500f, 0.0000f,
+    /* Kodak Vision3 500T */
+    0.0000f, 1.0200f, -0.1000f, 0.2000f, -0.0500f, 0.0000f, 0.0600f, -0.0800f, 0.0100f, 0.1000f, 0.0600f, 0.0100f, -0.0500f, 0.9500f, 0.1500f, 3.0000f, -3.0000f, 8.0000f, 0.0000f, -4.0000f, 0.0000f, 1.0200f, 0.9500f, 0.8000f, 1.0500f, 1.0000f, 0.9000f, 0.9000f, 0.8500f, 0.8800f, 0.9500f, 1.0000f, 0.0000f,
+    /* Kodak Portra 400 */
+    0.2500f, 0.9400f, -0.1500f, 0.2500f, 0.0500f, 0.0100f, -0.0400f, 0.0200f, 0.0200f, 0.0000f, 0.0500f, 0.0200f, -0.0600f, 0.9000f, 0.0500f, 5.0000f, -3.0000f, 8.0000f, 5.0000f, -3.0000f, 0.0000f, 0.9200f, 0.9500f, 0.7800f, 0.8500f, 0.8500f, 0.9000f, 0.8500f, 0.8500f, 1.0000f, 0.9700f, 0.9200f, 0.0000f,
+    /* Kodak Gold 200 */
+    0.0800f, 1.0400f, 0.0000f, 0.1000f, 0.0800f, 0.0200f, -0.0800f, 0.0500f, 0.0100f, -0.0400f, 0.0600f, 0.0300f, -0.1100f, 1.0200f, 0.1500f, 4.0000f, -6.0000f, -6.0000f, 0.0000f, 0.0000f, 0.0000f, 1.0200f, 1.0500f, 0.9500f, 0.8500f, 0.8500f, 0.9500f, 0.9500f, 0.9000f, 1.0000f, 0.9200f, 0.8200f, 0.0000f,
+    /* Kodachrome 64 */
+    -0.0800f, 1.2000f, 0.3000f, 0.0500f, 0.0400f, -0.0100f, -0.0300f, 0.0300f, -0.0200f, 0.0000f, 0.0400f, 0.0100f, -0.0500f, 1.0000f, 0.4500f, -2.0000f, 2.0000f, 6.0000f, 8.0000f, -4.0000f, -4.0000f, 1.1200f, 0.9200f, 0.8200f, 1.0000f, 1.0800f, 1.0000f, 0.9000f, 0.8500f, 0.9500f, 0.9000f, 0.9000f, 0.0000f,
+    /* Fuji Eterna */
+    0.0500f, 0.9000f, -0.1500f, 0.2500f, -0.0300f, 0.0200f, 0.0200f, -0.0400f, 0.0400f, 0.0300f, 0.0100f, 0.0200f, -0.0100f, 0.7800f, 0.1000f, 2.0000f, 3.0000f, 8.0000f, 0.0000f, -3.0000f, 0.0000f, 0.9000f, 0.9000f, 0.9000f, 0.9500f, 0.9500f, 0.8500f, 0.8500f, 0.8000f, 0.9000f, 1.0000f, 0.9700f, 0.0000f,
+    /* Fuji 3513 Print */
+    -0.0500f, 1.1400f, 0.2000f, 0.1500f, -0.0200f, 0.0300f, 0.0000f, -0.1000f, 0.0600f, 0.0500f, 0.0300f, 0.0300f, -0.0400f, 0.9500f, 0.3000f, 3.0000f, 2.0000f, 10.0000f, -4.0000f, -4.0000f, 0.0000f, 1.0000f, 0.9500f, 0.9500f, 1.0500f, 0.9500f, 0.9000f, 0.9000f, 0.9000f, 0.8500f, 1.0000f, 0.9500f, 0.0000f,
+    /* Fuji Pro 400H */
+    0.2800f, 0.9400f, -0.2000f, 0.2000f, -0.0300f, 0.0300f, 0.0300f, -0.0600f, 0.0600f, 0.0600f, 0.0200f, 0.0200f, 0.0000f, 0.9000f, 0.0000f, 2.0000f, 5.0000f, 14.0000f, 0.0000f, -5.0000f, 0.0000f, 0.9200f, 0.9000f, 0.9500f, 1.0500f, 0.9500f, 1.0000f, 0.9000f, 0.8000f, 0.9000f, 1.0000f, 1.0000f, 0.0000f,
+    /* Fuji Velvia 50 */
+    -0.0800f, 1.2000f, 0.2500f, 0.0500f, 0.0100f, -0.0100f, 0.0200f, 0.0000f, -0.0200f, 0.0500f, 0.0200f, 0.0000f, 0.0000f, 1.2000f, 0.3500f, 0.0000f, 4.0000f, 0.0000f, 0.0000f, -3.0000f, 0.0000f, 1.0000f, 0.9200f, 1.1500f, 1.1000f, 1.1000f, 1.0500f, 1.0000f, 0.9000f, 0.9000f, 0.9000f, 1.0000f, 0.0000f,
+    /* Fuji Classic Chrome */
+    -0.0300f, 1.1000f, 0.1000f, 0.1500f, 0.0200f, 0.0000f, -0.0100f, -0.0300f, 0.0100f, 0.0300f, 0.0400f, 0.0200f, -0.0500f, 0.7800f, 0.4000f, 4.0000f, -5.0000f, 6.0000f, 4.0000f, -10.0000f, 0.0000f, 0.9500f, 0.9500f, 0.8000f, 0.9000f, 0.9000f, 0.7500f, 0.8500f, 0.8500f, 0.9500f, 0.9500f, 0.9500f, 0.0000f,
+    /* CineStill 800T */
+    0.0500f, 1.0600f, 0.0000f, 0.1000f, -0.1200f, 0.0100f, 0.1600f, -0.1600f, 0.0300f, 0.1600f, 0.0300f, 0.0000f, 0.0200f, 1.0200f, 0.1500f, -3.0000f, -4.0000f, 10.0000f, 0.0000f, -4.0000f, 0.0000f, 1.1500f, 0.9500f, 0.9000f, 1.1500f, 1.0500f, 1.0000f, 1.0000f, 0.9500f, 0.8000f, 0.9500f, 1.0000f, 0.0000f,
+    /* Kodak Tri-X BW */
+    0.0000f, 1.1800f, 0.2000f, 0.0500f, 0.1200f, 0.0000f, -0.1000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 0.9500f, 0.9500f, 0.9500f, 1.0000f,
+    /* Fuji Acros BW */
+    0.0500f, 1.0400f, 0.0000f, 0.2000f, -0.0300f, 0.0400f, 0.0200f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 0.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 1.0000f, 0.9500f, 0.9500f, 0.9500f, 1.0000f
+};
+
+__DEVICE__ float hueW(float h, float c) {
+    float d = _fabs(hdiff(h, c));
+    float t = _fmaxf(1.0f - d / 60.0f, 0.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+__DEVICE__ float filmCurve(float e, float con, float toeK, float shK) {
+    e *= con;
+    e -= 1.5f * toeK * smooth_(-0.3f, -4.0f, e);
+    e -= 1.5f * shK * smooth_(0.3f, 4.0f, e);
+    return e;
+}
+
+// film emulsion in density (log2) domain: linear in, linear out
+__DEVICE__ float3 filmStage(float r, float g, float b, int p, float amt) {
+    const float K = 0.1875f;
+    float r0 = log2_((_fmaxf(r, 0.0f) + 0.0075f) / K);
+    float g0 = log2_((_fmaxf(g, 0.0f) + 0.0075f) / K);
+    float b0 = log2_((_fmaxf(b, 0.0f) + 0.0075f) / K);
+    float ex = PRESET[p], con = PRESET[p + 1], tk = PRESET[p + 2], sk = PRESET[p + 3];
+    float er = filmCurve(r0 + ex + PRESET[p + 4], con, tk, sk);
+    float eg = filmCurve(g0 + ex + PRESET[p + 5], con, tk, sk);
+    float eb = filmCurve(b0 + ex + PRESET[p + 6], con, tk, sk);
+
+    float L = luma(er, eg, eb);
+    float ws = 1.0f - smooth_(-4.0f, 0.0f, L);
+    float wh = smooth_(-0.5f, 3.0f, L);
+    er += PRESET[p + 7] * ws + PRESET[p + 10] * wh;
+    eg += PRESET[p + 8] * ws + PRESET[p + 11] * wh;
+    eb += PRESET[p + 9] * ws + PRESET[p + 12] * wh;
+
+    // colour as an opponent vector around the grey axis
+    L = luma(er, eg, eb);
+    float dr = er - L, dg = eg - L, db = eb - L;
+    float u = dr - 0.5f * (dg + db);
+    float v = 0.8660254f * (dg - db);
+    float c = _sqrtf(u * u + v * v);
+    if (c > 1.0e-5f) {
+        float h = _atan2f(v, u) * (180.0f / PI_F);
+        if (h < 0.0f) h += 360.0f;
+        float sh = 0.0f, ss = 0.0f, sw = 0.0f;
+        for (int i = 0; i < 6; i++) {
+            float w = hueW(h, (float)i * 60.0f);
+            sh += w * PRESET[p + 15 + i];
+            ss += w * PRESET[p + 21 + i];
+            sw += w;
+        }
+        sh /= sw; ss /= sw;
+        float s = PRESET[p + 13] * ss * mix_(1.0f, PRESET[p + 27], ws) * mix_(1.0f, PRESET[p + 28], wh);
+        float a = (h + sh) * (PI_F / 180.0f);
+        u = c * s * _cosf(a);
+        v = c * s * _sinf(a);
+        // back to RGB with the same luma
+        float tr = 2.0f * u / 3.0f;
+        float tg = -u / 3.0f + v * 0.57735027f;
+        float tb = -u / 3.0f - v * 0.57735027f;
+        float tl = luma(tr, tg, tb);
+        L -= PRESET[p + 14] * c * s * 0.25f;
+        er = L + tr - tl; eg = L + tg - tl; eb = L + tb - tl;
+    }
+    er = mix_(r0, er, amt); eg = mix_(g0, eg, amt); eb = mix_(b0, eb, amt);
+    return make_float3(K * exp2_(er) - 0.0075f, K * exp2_(eg) - 0.0075f, K * exp2_(eb) - 0.0075f);
+}
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)
+{
+    int sp = (inSpace == SPACE_DI) ? 0 : 1;
+    int fo = filmOn;
+    float fm = fo ? filmMix : 0.0f;
+    float rollA = fo ? rolloff : 0.0f;
+    float toeA = fo ? toe : 0.0f;
+    float scale = (float)p_Height / 1080.0f;
+    int W1 = p_Width - 1;
+    int H1 = p_Height - 1;
+
+    float r = _tex2D(p_TexR, p_X, p_Y);
+    float g = _tex2D(p_TexG, p_X, p_Y);
+    float b = _tex2D(p_TexB, p_X, p_Y);
+
+    // skin key from source colour
+    float mask = skinKey(r, g, b, skinCenter, skinWidth);
+
+    // edge-aware skin smoothing
+    if (skinSmooth > 0.0f && mask > 0.01f) {
+        float sr = r, sg = g, sb = b, sw = 1.0f;
+        for (int ring = 1; ring <= 2; ring++) {
+            float rad = (float)(ring * 3) * scale;
+            for (int i = 0; i < 8; i++) {
+                float a = (float)i * (PI_F / 4.0f) + (float)ring * 0.4f;
+                int x = clampi(p_X + (int)(_cosf(a) * rad), 0, W1);
+                int y = clampi(p_Y + (int)(_sinf(a) * rad), 0, H1);
+                float tr = _tex2D(p_TexR, x, y);
+                float tg = _tex2D(p_TexG, x, y);
+                float tb = _tex2D(p_TexB, x, y);
+                float d = (tr - r) * (tr - r) + (tg - g) * (tg - g) + (tb - b) * (tb - b);
+                float w = _expf(-d * 600.0f);
+                sr += tr * w; sg += tg * w; sb += tb * w; sw += w;
+            }
+        }
+        float t = skinSmooth * mask;
+        r = mix_(r, sr / sw, t); g = mix_(g, sg / sw, t); b = mix_(b, sb / sw, t);
+    }
+
+    // sharpen (skips smoothed skin)
+    if (sharpen > 0.0f) {
+        int o = clampi((int)(1.5f * scale), 1, 4);
+        int xl = clampi(p_X - o, 0, W1), xr = clampi(p_X + o, 0, W1);
+        int yu = clampi(p_Y - o, 0, H1), yd = clampi(p_Y + o, 0, H1);
+        float nr = 0.25f * (_tex2D(p_TexR, xl, p_Y) + _tex2D(p_TexR, xr, p_Y) + _tex2D(p_TexR, p_X, yu) + _tex2D(p_TexR, p_X, yd));
+        float ng = 0.25f * (_tex2D(p_TexG, xl, p_Y) + _tex2D(p_TexG, xr, p_Y) + _tex2D(p_TexG, p_X, yu) + _tex2D(p_TexG, p_X, yd));
+        float nb = 0.25f * (_tex2D(p_TexB, xl, p_Y) + _tex2D(p_TexB, xr, p_Y) + _tex2D(p_TexB, p_X, yu) + _tex2D(p_TexB, p_X, yd));
+        float s = 1.5f * sharpen * (1.0f - skinSmooth * mask);
+        r += (r - nr) * s; g += (g - ng) * s; b += (b - nb) * s;
+    }
+
+    r = decode(r, sp); g = decode(g, sp); b = decode(b, sp);
+
+    // halation + bloom from blurred highlights
+    if (halation > 0.0f || bloom > 0.0f) {
+        float thr = 0.7f;
+        float br = 0.0f, bg = 0.0f, bb = 0.0f, bw = 0.0f;
+        float R = (4.0f + 40.0f * glowRadius) * scale;
+        for (int ring = 1; ring <= 3; ring++) {
+            float rad = R * (float)ring / 3.0f;
+            float wr = 1.0f / (float)ring;
+            for (int i = 0; i < 8; i++) {
+                float a = (float)i * (PI_F / 4.0f) + (float)ring * 0.7f;
+                int x = clampi(p_X + (int)(_cosf(a) * rad), 0, W1);
+                int y = clampi(p_Y + (int)(_sinf(a) * rad), 0, H1);
+                float tr = decode(_tex2D(p_TexR, x, y), sp);
+                float tg = decode(_tex2D(p_TexG, x, y), sp);
+                float tb = decode(_tex2D(p_TexB, x, y), sp);
+                br += _fmaxf(tr - thr, 0.0f) * wr;
+                bg += _fmaxf(tg - thr, 0.0f) * wr;
+                bb += _fmaxf(tb - thr, 0.0f) * wr;
+                bw += wr;
+            }
+        }
+        br /= bw; bg /= bw; bb /= bw;
+        float bl = luma(br, bg, bb);
+        r += 0.6f * halation * bl + 0.5f * bloom * br;
+        g += 0.6f * halation * bl * 0.28f + 0.5f * bloom * bg;
+        b += 0.6f * halation * bl * 0.06f + 0.5f * bloom * bb;
+    }
+
+    // white balance + exposure
+    float gr = 1.0f + 0.2f * temp;
+    float gb = 1.0f - 0.2f * temp;
+    float gg = 1.0f - 0.2f * tint;
+    float k = exp2_(exposure) / luma(gr, gg, gb);
+    r *= gr * k; g *= gg * k; b *= gb * k;
+
+    // vignette
+    if (vigAmount > 0.0f) {
+        float dx = ((float)p_X / (float)p_Width - 0.5f) * 2.0f;
+        float dy = ((float)p_Y / (float)p_Height - 0.5f) * 2.0f;
+        float d = _sqrtf(dx * dx + dy * dy) * 0.7071f;
+        float inner = 0.15f + 0.6f * vigSize;
+        float v = 1.0f - vigAmount * 0.75f * smooth_(inner, inner + 0.6f, d);
+        r *= v; g *= v; b *= v;
+    }
+
+    int pre = -1;
+    if (stock == STOCK_B_SING) pre = 0;
+    else if (stock == STOCK_B_WARM) pre = 33;
+    else if (stock == STOCK_B_COOL) pre = 66;
+    else if (stock == STOCK_K2383) pre = 99;
+    else if (stock == STOCK_K250D) pre = 132;
+    else if (stock == STOCK_K500T) pre = 165;
+    else if (stock == STOCK_PORTRA) pre = 198;
+    else if (stock == STOCK_GOLD) pre = 231;
+    else if (stock == STOCK_KCHROME) pre = 264;
+    else if (stock == STOCK_ETERNA) pre = 297;
+    else if (stock == STOCK_F3513) pre = 330;
+    else if (stock == STOCK_F400H) pre = 363;
+    else if (stock == STOCK_VELVIA) pre = 396;
+    else if (stock == STOCK_CLASSIC) pre = 429;
+    else if (stock == STOCK_CINE800) pre = 462;
+    else if (stock == STOCK_TRIX) pre = 495;
+    else if (stock == STOCK_ACROS) pre = 528;
+
+    // film stock character
+    float m00, m01, m02, m10, m11, m12, m20, m21, m22;
+    float cR, cG, cB, oR, oG, oB, bkR, bkG, bkB;
+    if (stock == STOCK_WARM) {
+        m00 = 1.05f; m01 = -0.03f; m02 = -0.02f; m10 = 0.02f; m11 = 0.98f; m12 = 0.0f;
+        m20 = -0.02f; m21 = 0.04f; m22 = 0.98f;
+        cR = 1.03f; cG = 1.0f; cB = 0.96f; oR = 0.04f; oG = 0.0f; oB = -0.06f;
+        bkR = 1.0f; bkG = 0.95f; bkB = 0.88f;
+    } else if (stock == STOCK_COOL) {
+        m00 = 0.97f; m01 = 0.04f; m02 = -0.01f; m10 = -0.01f; m11 = 1.02f; m12 = -0.01f;
+        m20 = 0.0f; m21 = -0.03f; m22 = 1.03f;
+        cR = 0.97f; cG = 1.01f; cB = 1.03f; oR = -0.04f; oG = 0.02f; oB = 0.03f;
+        bkR = 0.86f; bkG = 0.97f; bkB = 1.0f;
+    } else if (pre >= 0) {
+        m00 = 1.0f; m01 = 0.0f; m02 = 0.0f; m10 = 0.0f; m11 = 1.0f; m12 = 0.0f;
+        m20 = 0.0f; m21 = 0.0f; m22 = 1.0f;
+        cR = 1.0f; cG = 1.0f; cB = 1.0f; oR = 0.0f; oG = 0.0f; oB = 0.0f;
+        bkR = PRESET[pre + 29]; bkG = PRESET[pre + 30]; bkB = PRESET[pre + 31];
+    } else {
+        m00 = 1.06f; m01 = -0.04f; m02 = -0.02f; m10 = -0.03f; m11 = 1.06f; m12 = -0.03f;
+        m20 = -0.02f; m21 = -0.04f; m22 = 1.06f;
+        cR = 1.0f; cG = 1.0f; cB = 1.0f; oR = 0.0f; oG = 0.0f; oB = 0.0f;
+        bkR = 0.95f; bkG = 0.95f; bkB = 0.95f;
+    }
+    float xr = m00 * r + m01 * g + m02 * b;
+    float xg = m10 * r + m11 * g + m12 * b;
+    float xb = m20 * r + m21 * g + m22 * b;
+    r = mix_(r, xr, fm); g = mix_(g, xg, fm); b = mix_(b, xb, fm);
+
+    // tone
+    r = tone(r, shadows, highlights, blacks, whites, contrast, mix_(1.0f, cR, fm), oR * fm, rollA, toeA);
+    g = tone(g, shadows, highlights, blacks, whites, contrast, mix_(1.0f, cG, fm), oG * fm, rollA, toeA);
+    b = tone(b, shadows, highlights, blacks, whites, contrast, mix_(1.0f, cB, fm), oB * fm, rollA, toeA);
+
+    if (pre >= 0 && fm > 0.0f) {
+        float3 f = filmStage(r, g, b, pre, fm);
+        r = f.x; g = f.y; b = f.z;
+    }
+
+    r = encode(r, sp); g = encode(g, sp); b = encode(b, sp);
+    float pivot = encode(0.18f, sp);
+    float top = _fminf(pivot * 2.2f, 1.0f);
+    float keep = 1.0f - skinProtect * mask;
+
+    // colour: vibrance, saturation, teal & orange hue pull, skin
+    float3 hsv = rgb2hsv(_fmaxf(r, 0.0f), _fmaxf(g, 0.0f), _fmaxf(b, 0.0f));
+    if (hsv.y > 1.0e-4f) {
+        float h = hsv.x, s = hsv.y, v = hsv.z;
+        float sGraded = s * saturation;
+        sGraded = sGraded * (1.0f + vibrance * (1.0f - _fminf(sGraded * 1.5f, 1.0f)));
+        s = mix_(s, sGraded, keep);
+
+        if (toAmount > 0.0f) {
+            float dO = hdiff(h, orangeHue);
+            float dT = hdiff(h, tealHue);
+            float wO = 1.0f - smooth_(25.0f, 70.0f, _fabs(dO));
+            float wT = 1.0f - smooth_(35.0f, 90.0f, _fabs(dT));
+            h -= dO * wO * 0.5f * toAmount;
+            h -= dT * wT * 0.6f * toAmount * keep;
+            s *= 1.0f + 0.2f * toAmount * (wO + wT * keep);
+        }
+
+        h += skinHue * mask;
+        s *= 1.0f + skinSat * mask;
+        v *= 1.0f + 0.4f * skinLum * mask;
+
+        float3 c = hsv2rgb(h, _fminf(_fmaxf(s, 0.0f), 1.0f), v);
+        r = c.x; g = c.y; b = c.z;
+    }
+
+    // teal shadows / orange highlights (skin protected)
+    if (toAmount > 0.0f) {
+        float Y = luma(r, g, b);
+        float wS = (1.0f - smooth_(0.0f, pivot * 1.2f, Y)) * keep;
+        float wH = smooth_(pivot, top, Y);
+        float3 tc = hsv2rgb(tealHue, 1.0f, 1.0f);
+        float3 oc = hsv2rgb(orangeHue, 1.0f, 1.0f);
+        float tY = luma(tc.x, tc.y, tc.z);
+        float oY = luma(oc.x, oc.y, oc.z);
+        float ta = 0.1f * toAmount * wS;
+        float oa = 0.06f * toAmount * wH;
+        r += (tc.x - tY) * ta + (oc.x - oY) * oa;
+        g += (tc.y - tY) * ta + (oc.y - oY) * oa;
+        b += (tc.z - tY) * ta + (oc.z - oY) * oa;
+    }
+
+    // colour density
+    if (colDensity > 0.0f) {
+        float mx = _fmaxf(r, _fmaxf(g, b));
+        float mn = _fminf(r, _fminf(g, b));
+        float dens = 1.0f - 0.6f * colDensity * _fmaxf(mx - mn, 0.0f) * keep;
+        r *= dens; g *= dens; b *= dens;
+    }
+
+    // black & white stocks
+    if (pre >= 0) {
+        float bw = PRESET[pre + 32] * _fminf(fm * 1.25f, 1.0f);
+        float Y = luma(r, g, b);
+        r = mix_(r, Y, bw); g = mix_(g, Y, bw); b = mix_(b, Y, bw);
+    }
+
+    // fade / print black
+    if (fo) {
+        float lift = 0.06f * fade * fm;
+        r = lift * bkR + r * (1.0f - lift * bkR);
+        g = lift * bkG + g * (1.0f - lift * bkG);
+        b = lift * bkB + b * (1.0f - lift * bkB);
+    }
+
+    // animated film grain (strongest in midtones)
+    if (grain > 0.0f) {
+        float gs = grainSize * scale;
+        float fr = (float)TIMELINE_FRAME_INDEX;
+        float n = vnoise((float)p_X / gs, (float)p_Y / gs, fr) - 0.5f;
+        n += 0.5f * (vnoise((float)p_X / (gs * 0.5f) + 17.0f, (float)p_Y / (gs * 0.5f) + 31.0f, fr) - 0.5f);
+        float Y = _fminf(_fmaxf(luma(r, g, b), 0.0f), 1.0f);
+        float w = 0.35f + 2.6f * Y * (1.0f - Y);
+        float a = n * grain * 0.07f * w;
+        r += a; g += a; b += a;
+    }
+
+    if (showMask) return make_float3(mask, mask, mask);
+    return make_float3(r, g, b);
+}

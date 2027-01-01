@@ -1,0 +1,16 @@
+// DG PowerGrade - Natural lens vignette (input/output: DaVinci WG / Intermediate)
+// Exposure-based falloff (works in log as a stop offset), ~ -0.6 stop in the far corners.
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    const float stops = 0.6f;
+    float aspect = (float)p_Width / (float)p_Height;
+    float x = ((float)p_X / (float)p_Width - 0.5f) * 2.0f * aspect;
+    float y = ((float)p_Y / (float)p_Height - 0.5f) * 2.0f;
+    float r = _sqrtf(x * x + y * y) / _sqrtf(aspect * aspect + 1.0f);
+    float t = _saturatef((r - 0.35f) / 0.65f);
+    t = t * t * (3.0f - 2.0f * t);
+    // one stop in DaVinci Intermediate = 0.07329248
+    float off = -stops * t * 0.07329248f;
+    return make_float3(p_R + off, p_G + off, p_B + off);
+}

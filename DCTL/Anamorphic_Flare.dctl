@@ -1,0 +1,426 @@
+// ============================================================================
+//  Anamorphic Flare v4  —  DaVinci Resolve Studio DCTL (ResolveFX Color > DCTL)
+//  14 presets, multiple streaks, veil, halo ring, light smear.
+//  Track: locks on to the 1 or 2 brightest lights around Position
+// ============================================================================
+
+DEFINE_UI_PARAMS(preset, 🎬 Preset, DCTLUI_COMBO_BOX, 0, { P_CLASSICBLUE, P_PURPLEBLUE, P_GOLD, P_RED, P_GREEN, P_VIOLET, P_TEAL, P_ORANGEBLUE, P_BLUESTAR, P_WAREHOUSE, P_NIGHTCAR, P_MAGENTA, P_DREAM, P_SUNSET }, { Classic Blue, Purple Blue, Tungsten Gold, Red, Green, Violet, Teal, Orange Blue, Blue Star, Warehouse - teal green multi, Night Car - blue fog, Magenta Veil - big ring, Dream Purple - smear, Sunset Smear - warm })
+DEFINE_UI_PARAMS(trackMode, 🎯 Track, DCTLUI_COMBO_BOX, 0, { T_OFF, T_BRIGHT }, { Off manual, Lock to light })
+DEFINE_UI_PARAMS(lights, 💡 Lights, DCTLUI_COMBO_BOX, 0, { L_ONE, L_TWO }, { One light, Two headlights })
+DEFINE_UI_PARAMS(trackQ, 🎯 Track Quality, DCTLUI_COMBO_BOX, 1, { Q_FAST, Q_NORMAL, Q_PRECISE }, { Fast, Normal, Precise })
+DEFINE_UI_PARAMS(searchR, 🎯 Search Radius, DCTLUI_SLIDER_FLOAT, 0.2, 0.02, 0.8, 0.001)
+DEFINE_UI_PARAMS(minBright, 🎯 Min Brightness, DCTLUI_SLIDER_FLOAT, 0.25, 0.0, 2.0, 0.01)
+DEFINE_UI_PARAMS(trackFade, 🎯 Fade With Light, DCTLUI_CHECK_BOX, 1)
+DEFINE_UI_PARAMS(offX, 🎯 Offset X, DCTLUI_SLIDER_FLOAT, 0.0, -0.2, 0.2, 0.001)
+DEFINE_UI_PARAMS(offY, 🎯 Offset Y, DCTLUI_SLIDER_FLOAT, 0.0, -0.2, 0.2, 0.001)
+DEFINE_UI_PARAMS(showSearch, 👁 Show Search, DCTLUI_CHECK_BOX, 0)
+DEFINE_UI_PARAMS(posX, 📍 Position X, DCTLUI_SLIDER_FLOAT, 0.35, -0.2, 1.2, 0.001)
+DEFINE_UI_PARAMS(posY, 📍 Position Y, DCTLUI_SLIDER_FLOAT, 0.35, -0.2, 1.2, 0.001)
+DEFINE_UI_PARAMS(pos2X, 📍 Light 2 X, DCTLUI_SLIDER_FLOAT, 0.55, -0.2, 1.2, 0.001)
+DEFINE_UI_PARAMS(pos2Y, 📍 Light 2 Y, DCTLUI_SLIDER_FLOAT, 0.35, -0.2, 1.2, 0.001)
+DEFINE_UI_PARAMS(bright, ⭐ Brightness, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(coreSize, ⚪ Core Size, DCTLUI_SLIDER_FLOAT, 1.0, 0.2, 4.0, 0.01)
+DEFINE_UI_PARAMS(streakAmt, ➖ Streak, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(streakLen, ➖ Streak Length, DCTLUI_SLIDER_FLOAT, 1.0, 0.1, 3.0, 0.01)
+DEFINE_UI_PARAMS(streakTh, ➖ Streak Thickness, DCTLUI_SLIDER_FLOAT, 1.0, 0.2, 5.0, 0.01)
+DEFINE_UI_PARAMS(streakCount, ➖ Streak Count 0 auto, DCTLUI_SLIDER_INT, 0, 0, 3, 1)
+DEFINE_UI_PARAMS(streakSpread, ➖ Streak Spread, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(hazeAmt, 🌫 Streak Haze, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(glowAmt, 🔆 Glow, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(glowSize, 🔆 Glow Size, DCTLUI_SLIDER_FLOAT, 1.0, 0.2, 4.0, 0.01)
+DEFINE_UI_PARAMS(spikeAmt, ✳ Star Spikes, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(spikeCount, ✳ Spike Count 0 auto, DCTLUI_SLIDER_INT, 0, 0, 12, 1)
+DEFINE_UI_PARAMS(spikeLen, ✳ Spike Length, DCTLUI_SLIDER_FLOAT, 1.0, 0.2, 4.0, 0.01)
+DEFINE_UI_PARAMS(spikeRot, ✳ Spike Rotation, DCTLUI_SLIDER_FLOAT, 0.0, -90.0, 90.0, 0.1)
+DEFINE_UI_PARAMS(ghostAmt, 👻 Ghosts, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 3.0, 0.01)
+DEFINE_UI_PARAMS(haloAmt, ⭕ Halo Ring, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(veilAmt, 🌁 Veil Fog, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(smearAmt, 🖌 Light Smear, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(smearLen, 🖌 Smear Length, DCTLUI_SLIDER_FLOAT, 1.0, 0.1, 3.0, 0.01)
+DEFINE_UI_PARAMS(smearThr, 🖌 Smear Threshold, DCTLUI_SLIDER_FLOAT, 0.55, 0.0, 1.5, 0.01)
+DEFINE_UI_PARAMS(squeeze, 🥚 Squeeze, DCTLUI_SLIDER_FLOAT, 1.5, 1.0, 2.5, 0.01)
+DEFINE_UI_PARAMS(hueShift, 🎨 Hue Shift, DCTLUI_SLIDER_FLOAT, 0.0, -180.0, 180.0, 0.5)
+DEFINE_UI_PARAMS(satAmt, 🎨 Saturation, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)
+DEFINE_UI_PARAMS(flicker, ⚡ Flicker, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(blendMode, 🔀 Blend, DCTLUI_COMBO_BOX, 0, { B_SCREEN, B_ADD }, { Screen, Add })
+DEFINE_UI_PARAMS(flareOnly, 👁 Flare Only, DCTLUI_CHECK_BOX, 0)
+
+typedef struct
+{
+    float3 core;
+    float3 nearC;
+    float3 farC;
+    float3 s2;
+    float3 glow;
+    float3 ghost;
+    float3 veilC;
+    float  spikes;
+    int    n;
+    int    nStreak;
+    float  halo;
+    float  veil;
+    float  smear;
+    float  thick;
+    float  coreMul;
+} FlareLook;
+
+typedef struct
+{
+    float coreSize, streakAmt, streakLen, streakTh, streakSpread, hazeAmt, glowAmt, glowSize;
+    float spikeAmt, spikeLen, spikeRot, ghostAmt, halo, veil, squeeze;
+    int nSpike, nStreak;
+} FlareParams;
+
+__DEVICE__ float3 f3(float a, float b, float c) { return make_float3(a, b, c); }
+
+__DEVICE__ FlareLook getLook(int p)
+{
+    FlareLook L;
+    L.nStreak = 1; L.halo = 0.0f; L.veil = 0.0f; L.smear = 0.0f; L.thick = 1.0f; L.coreMul = 1.0f;
+    L.veilC = f3(0.5f, 0.5f, 0.6f);
+    if (p == 0) {
+        L.core = f3(0.85f,0.93f,1.0f); L.nearC = f3(0.30f,0.60f,1.0f); L.farC = f3(0.10f,0.25f,0.90f); L.s2 = f3(0.3f,0.8f,1.0f);
+        L.glow = f3(0.20f,0.40f,1.0f); L.ghost = f3(0.30f,0.80f,0.60f); L.spikes = 0.6f; L.n = 4;
+    } else if (p == 1) {
+        L.core = f3(0.95f,0.88f,1.0f); L.nearC = f3(0.65f,0.40f,1.0f); L.farC = f3(0.20f,0.35f,1.0f); L.s2 = f3(0.4f,0.5f,1.0f);
+        L.glow = f3(0.50f,0.30f,1.0f); L.ghost = f3(0.60f,0.40f,1.0f); L.spikes = 0.8f; L.n = 6;
+    } else if (p == 2) {
+        L.core = f3(1.0f,0.95f,0.80f); L.nearC = f3(1.0f,0.60f,0.20f); L.farC = f3(0.90f,0.35f,0.10f); L.s2 = f3(1.0f,0.75f,0.3f);
+        L.glow = f3(1.0f,0.55f,0.20f); L.ghost = f3(1.0f,0.50f,0.30f); L.spikes = 0.7f; L.n = 6;
+    } else if (p == 3) {
+        L.core = f3(1.0f,0.85f,0.80f); L.nearC = f3(1.0f,0.25f,0.15f); L.farC = f3(0.80f,0.08f,0.08f); L.s2 = f3(1.0f,0.4f,0.2f);
+        L.glow = f3(1.0f,0.20f,0.10f); L.ghost = f3(1.0f,0.50f,0.20f); L.spikes = 1.0f; L.n = 4;
+    } else if (p == 4) {
+        L.core = f3(1.0f,1.0f,0.85f); L.nearC = f3(0.80f,0.90f,0.30f); L.farC = f3(0.30f,0.80f,0.40f); L.s2 = f3(0.5f,1.0f,0.5f);
+        L.glow = f3(0.60f,0.80f,0.30f); L.ghost = f3(0.30f,1.0f,0.50f); L.spikes = 0.8f; L.n = 4;
+    } else if (p == 5) {
+        L.core = f3(0.95f,0.90f,1.0f); L.nearC = f3(0.70f,0.40f,1.0f); L.farC = f3(0.25f,0.35f,1.0f); L.s2 = f3(0.5f,0.4f,1.0f);
+        L.glow = f3(0.60f,0.30f,1.0f); L.ghost = f3(0.40f,0.50f,1.0f); L.spikes = 0.9f; L.n = 6;
+    } else if (p == 6) {
+        L.core = f3(0.85f,1.0f,1.0f); L.nearC = f3(0.30f,0.95f,0.90f); L.farC = f3(0.10f,0.55f,0.70f); L.s2 = f3(0.3f,1.0f,0.7f);
+        L.glow = f3(0.20f,0.80f,0.80f); L.ghost = f3(0.30f,1.0f,0.70f); L.spikes = 0.4f; L.n = 4;
+    } else if (p == 7) {
+        L.core = f3(1.0f,0.95f,0.85f); L.nearC = f3(1.0f,0.55f,0.20f); L.farC = f3(0.30f,0.40f,1.0f); L.s2 = f3(0.5f,0.5f,1.0f);
+        L.glow = f3(1.0f,0.50f,0.20f); L.ghost = f3(0.40f,0.50f,1.0f); L.spikes = 1.0f; L.n = 8;
+    } else if (p == 8) {
+        L.core = f3(0.90f,0.95f,1.0f); L.nearC = f3(0.50f,0.75f,1.0f); L.farC = f3(0.30f,0.50f,1.0f); L.s2 = f3(0.5f,0.8f,1.0f);
+        L.glow = f3(0.40f,0.60f,1.0f); L.ghost = f3(0.40f,0.60f,1.0f); L.spikes = 1.3f; L.n = 4;
+    } else if (p == 9) {
+        L.core = f3(1.0f,0.97f,0.90f); L.nearC = f3(0.30f,0.90f,0.80f); L.farC = f3(0.20f,0.40f,1.0f); L.s2 = f3(0.45f,1.0f,0.55f);
+        L.glow = f3(1.0f,0.92f,0.78f); L.ghost = f3(0.30f,0.60f,1.0f); L.spikes = 0.2f; L.n = 4;
+        L.nStreak = 3; L.veil = 0.25f; L.veilC = f3(0.9f,0.85f,0.7f); L.coreMul = 1.6f;
+    } else if (p == 10) {
+        L.core = f3(1.0f,1.0f,0.85f); L.nearC = f3(0.35f,0.60f,1.0f); L.farC = f3(0.15f,0.35f,1.0f); L.s2 = f3(0.3f,0.7f,1.0f);
+        L.glow = f3(1.0f,0.95f,0.75f); L.ghost = f3(0.10f,0.30f,1.0f); L.spikes = 0.5f; L.n = 4;
+        L.veil = 0.45f; L.veilC = f3(0.75f,0.80f,0.70f); L.coreMul = 1.3f;
+    } else if (p == 11) {
+        L.core = f3(0.95f,0.97f,1.0f); L.nearC = f3(0.35f,0.70f,1.0f); L.farC = f3(0.25f,0.45f,1.0f); L.s2 = f3(0.4f,0.9f,0.9f);
+        L.glow = f3(0.85f,0.90f,1.0f); L.ghost = f3(0.50f,0.90f,0.60f); L.spikes = 0.1f; L.n = 4;
+        L.halo = 1.0f; L.veil = 1.0f; L.veilC = f3(0.75f,0.30f,0.60f); L.thick = 4.0f; L.coreMul = 1.5f;
+    } else if (p == 12) {
+        L.core = f3(1.0f,0.85f,0.60f); L.nearC = f3(0.60f,0.60f,1.0f); L.farC = f3(0.50f,0.30f,0.90f); L.s2 = f3(1.0f,0.40f,0.70f);
+        L.glow = f3(1.0f,0.50f,0.40f); L.ghost = f3(0.70f,0.50f,1.0f); L.spikes = 0.0f; L.n = 4;
+        L.nStreak = 2; L.veil = 0.9f; L.veilC = f3(0.55f,0.45f,0.95f); L.smear = 1.0f; L.thick = 2.0f; L.coreMul = 0.5f;
+    } else {
+        L.core = f3(1.0f,0.80f,0.60f); L.nearC = f3(1.0f,0.55f,0.40f); L.farC = f3(0.60f,0.40f,0.90f); L.s2 = f3(1.0f,0.40f,0.60f);
+        L.glow = f3(1.0f,0.50f,0.35f); L.ghost = f3(0.80f,0.50f,0.90f); L.spikes = 0.0f; L.n = 4;
+        L.veil = 0.6f; L.veilC = f3(0.55f,0.50f,0.85f); L.smear = 1.4f; L.thick = 2.0f; L.coreMul = 0.5f;
+    }
+    return L;
+}
+
+__DEVICE__ float sat01(float v) { return _fminf(_fmaxf(v, 0.0f), 1.0f); }
+
+__DEVICE__ float sstep(float e0, float e1, float x)
+{
+    float t = sat01((x - e0) / (e1 - e0));
+    return t * t * (3.0f - 2.0f * t);
+}
+
+__DEVICE__ float3 mix3(float3 a, float3 b, float t)
+{
+    return make_float3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+}
+
+__DEVICE__ float3 addS(float3 a, float3 c, float k)
+{
+    return make_float3(a.x + c.x * k, a.y + c.y * k, a.z + c.z * k);
+}
+
+__DEVICE__ float3 mul3(float3 a, float3 b) { return make_float3(a.x * b.x, a.y * b.y, a.z * b.z); }
+
+__DEVICE__ float3 hueRotate(float3 c, float deg)
+{
+    float a = deg * 0.0174533f;
+    float cs = _cosf(a);
+    float sn = _sinf(a);
+    float k = 0.57735f;
+    float d = (c.x + c.y + c.z) * k * k * (1.0f - cs);
+    float3 cr = make_float3(k * (c.z - c.y), k * (c.x - c.z), k * (c.y - c.x));
+    return make_float3(c.x * cs - cr.x * sn + d, c.y * cs - cr.y * sn + d, c.z * cs - cr.z * sn + d);
+}
+
+__DEVICE__ float3 texAt(__TEXTURE__ R, __TEXTURE__ G, __TEXTURE__ B, int w, int h, float x, float y)
+{
+    int ix = (int)x;
+    int iy = (int)y;
+    ix = ix < 0 ? 0 : (ix > w - 1 ? w - 1 : ix);
+    iy = iy < 0 ? 0 : (iy > h - 1 ? h - 1 : iy);
+    return make_float3(_tex2D(R, ix, iy), _tex2D(G, ix, iy), _tex2D(B, ix, iy));
+}
+
+__DEVICE__ float brightAt(__TEXTURE__ R, __TEXTURE__ G, __TEXTURE__ B, int w, int h, float x, float y)
+{
+    float3 c = texAt(R, G, B, w, h, x, y);
+    return _fmaxf(c.x, _fmaxf(c.y, c.z));
+}
+
+__DEVICE__ float3 refineLight(__TEXTURE__ R, __TEXTURE__ G, __TEXTURE__ B, int w, int h, float bx, float by, float cell)
+{
+    float lmax = 0.0f;
+    for (int b = -4; b <= 4; b++)
+        for (int a = -4; a <= 4; a++)
+            lmax = _fmaxf(lmax, brightAt(R, G, B, w, h, bx + (float)a * cell * 0.3f, by + (float)b * cell * 0.3f));
+    float cut = lmax * 0.85f;
+    float sx = 0.0f, sy = 0.0f, sw = 0.0f;
+    for (int b = -4; b <= 4; b++) {
+        for (int a = -4; a <= 4; a++) {
+            float qx = bx + (float)a * cell * 0.3f;
+            float qy = by + (float)b * cell * 0.3f;
+            float e = _fmaxf(brightAt(R, G, B, w, h, qx, qy) - cut, 0.0f);
+            float wq = e * e;
+            sx += qx * wq; sy += qy * wq; sw += wq;
+        }
+    }
+    if (sw > 0.0f) { bx = sx / sw; by = sy / sw; }
+    return make_float3(bx, by, lmax);
+}
+
+__DEVICE__ float3 flareAt(float x, float y, float Px, float Py, float w, float h, float pxs, FlareLook L, FlareParams F)
+{
+    float dx = (x - Px) / h;
+    float dy = (y - Py) / h;
+    float r  = _sqrtf(dx * dx + dy * dy);
+    float3 col = make_float3(0.0f, 0.0f, 0.0f);
+
+    float rc = r / (0.004f * F.coreSize * L.coreMul);
+    float core = _expf(-rc * rc) * 4.0f + _expf(-r / (0.010f * F.coreSize * L.coreMul)) * 1.2f;
+    col = addS(col, L.core, core);
+
+    float gs = F.glowSize * (0.6f + 0.4f * L.coreMul);
+    float g = _expf(-r / (0.035f * gs)) * 0.9f + _expf(-r / (0.15f * gs)) * 0.25f;
+    col = addS(col, L.glow, g * F.glowAmt);
+
+    float uu   = _fabs(x - Px) / w;
+    float th   = F.streakTh * 2.0f * L.thick;
+    float off[3] = { 0.0f, -18.0f, 30.0f };
+    float sInt[3] = { 1.0f, 0.6f, 0.45f };
+    float sLen[3] = { 1.0f, 0.8f, 1.25f };
+    for (int k = 0; k < 3; k++) {
+        if (k >= F.nStreak) break;
+        float dyPx = (y - Py) / pxs - off[k] * F.streakSpread;
+        float tv   = dyPx / th;
+        float len  = F.streakLen * sLen[k];
+        float vprof = _expf(-tv * tv) + _expf(-tv * tv * 0.12f) * 0.35f;
+        float hprof = _expf(-uu / (0.22f * len)) + 0.35f * _expf(-uu / len);
+        float hot   = 1.0f + 3.0f / (1.0f + uu * 40.0f);
+        float3 cS;
+        if (k == 0) cS = mix3(L.nearC, L.farC, sstep(0.0f, 0.45f * len, uu));
+        else if (k == 1) cS = mix3(L.s2, L.nearC, sstep(0.0f, 0.5f * len, uu));
+        else cS = mix3(L.s2, L.farC, sstep(0.0f, 0.4f * len, uu));
+        cS = mix3(L.core, cS, sstep(0.0f, 0.02f, uu));
+        col = addS(col, cS, vprof * hprof * hot * F.streakAmt * 2.0f * sInt[k]);
+    }
+
+    float dyPx0 = (y - Py) / pxs;
+    float hv = dyPx0 / (th * 10.0f);
+    float haze = _expf(-hv * hv) * _expf(-uu / (0.12f * F.streakLen));
+    col = addS(col, L.nearC, haze * 0.45f * F.hazeAmt);
+
+    if (F.spikeAmt > 0.0f && F.nSpike > 0 && L.spikes > 0.0f) {
+        float ang = _atan2f(dy, dx) + F.spikeRot * 0.0174533f;
+        float s = _powf(_fabs(_cosf(ang * (float)F.nSpike * 0.5f)), 400.0f);
+        col = addS(col, mix3(L.core, L.nearC, 0.5f), s * _expf(-r / (0.055f * F.spikeLen)) * 1.6f * F.spikeAmt * L.spikes);
+    }
+
+    float Dx = 0.5f * w - Px;
+    float Dy = 0.5f * h - Py;
+
+    if (F.ghostAmt > 0.0f) {
+        float sk[3] = { 0.6f, 1.3f, 1.8f };
+        for (int k = 0; k < 3; k++) {
+            float sx = Px + 2.0f * Dx * sk[k];
+            float du = (x - sx) / h / 0.012f;
+            float dv = dyPx0 / (th * 3.0f);
+            col = addS(col, L.ghost, _expf(-du * du - dv * dv) * 0.5f * F.ghostAmt);
+        }
+        float gt[6] = { 0.50f, 1.25f, 1.50f, 1.85f, 2.20f, 2.60f };
+        float gR[6] = { 0.015f, 0.040f, 0.110f, 0.025f, 0.070f, 0.160f };
+        float gI[6] = { 0.25f, 0.10f, 0.05f, 0.20f, 0.07f, 0.04f };
+        int   gRing[6] = { 0, 0, 1, 0, 0, 1 };
+        for (int k = 0; k < 6; k++) {
+            float ddx = (x - (Px + Dx * gt[k])) / h * F.squeeze;
+            float ddy = (y - (Py + Dy * gt[k])) / h;
+            float rr = _sqrtf(ddx * ddx + ddy * ddy);
+            float Rg = gR[k];
+            float3 gc;
+            if (gRing[k]) {
+                float ww = Rg * 0.07f;
+                float a0 = (rr - Rg) / ww, a1 = (rr - Rg * 1.04f) / ww, a2 = (rr - Rg * 1.08f) / ww;
+                float3 rb = make_float3(_expf(-a2 * a2), _expf(-a1 * a1), _expf(-a0 * a0));
+                gc = mix3(rb, mul3(rb, L.ghost), 0.5f);
+            } else {
+                float d = 1.0f - sstep(Rg * 0.6f, Rg, rr);
+                gc = make_float3(L.ghost.x * d, L.ghost.y * d, L.ghost.z * d);
+            }
+            col = addS(col, gc, gI[k] * F.ghostAmt);
+        }
+    }
+
+    if (F.halo > 0.0f) {
+        float hr = 0.38f;
+        float hw = 0.05f;
+        float ddx = dx * F.squeeze * 0.8f;
+        float rr = _sqrtf(ddx * ddx + dy * dy);
+        float a0 = (rr - hr) / hw, a1 = (rr - hr * 1.05f) / hw, a2 = (rr - hr * 1.10f) / hw;
+        float3 rb = make_float3(_expf(-a2 * a2), _expf(-a1 * a1), _expf(-a0 * a0));
+        float dl = _sqrtf(Dx * Dx + Dy * Dy) + 1.0f;
+        float facing = (dx * h * Dx + dy * h * Dy) / (r * h * dl + 1e-3f);
+        float arc = 0.25f + 0.75f * sstep(-0.3f, 0.8f, facing);
+        col = addS(col, mix3(rb, mul3(rb, L.veilC), 0.4f), F.halo * arc * 0.22f);
+    }
+
+    if (F.veil > 0.0f) {
+        float v = 0.18f + 0.82f * _expf(-r / 0.55f);
+        col = addS(col, L.veilC, F.veil * v * 0.35f);
+    }
+    return col;
+}
+
+__DEVICE__ float hash1(float n) { float s = _sinf(n * 12.9898f) * 43758.5453f; return s - _floorf(s); }
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)
+{
+    float w = (float)p_Width;
+    float h = (float)p_Height;
+    float x = (float)p_X + 0.5f;
+    float y = (float)p_Y + 0.5f;
+    float pxs = h / 1080.0f;
+
+    FlareLook L = getLook((int)preset);
+
+    FlareParams F;
+    F.coreSize = coreSize; F.streakAmt = streakAmt; F.streakLen = streakLen; F.streakTh = streakTh;
+    F.streakSpread = streakSpread; F.hazeAmt = hazeAmt; F.glowAmt = glowAmt; F.glowSize = glowSize;
+    F.spikeAmt = spikeAmt; F.spikeLen = spikeLen; F.spikeRot = spikeRot; F.ghostAmt = ghostAmt;
+    F.squeeze = squeeze;
+    F.nSpike  = (spikeCount > 0) ? spikeCount : L.n;
+    F.nStreak = (streakCount > 0) ? streakCount : L.nStreak;
+    F.halo  = L.halo  * haloAmt + _fmaxf(haloAmt - 1.0f, 0.0f) * 0.5f;
+    F.veil  = L.veil  * veilAmt + _fmaxf(veilAmt - 1.0f, 0.0f) * 0.3f;
+    float smear = L.smear * smearAmt + _fmaxf(smearAmt - 1.0f, 0.0f) * 0.5f;
+
+    float ax0 = posX * w, ay0 = posY * h;
+    float srad = searchR * h;
+    float P1x = ax0, P1y = ay0;
+    float P2x = pos2X * w, P2y = pos2Y * h;
+    float fade1 = 1.0f, fade2 = 1.0f;
+    float peak1 = 0.0f;
+    int twoLights = (lights == L_TWO) ? 1 : 0;
+
+    if (trackMode == T_BRIGHT) {
+        int N = (trackQ == Q_FAST) ? 16 : ((trackQ == Q_NORMAL) ? 24 : 36);
+        float cell = srad * 2.0f / (float)(N - 1);
+        float ex = _fmaxf(cell * 3.0f, 0.03f * h);
+        float b1 = -1.0f, b1x = ax0, b1y = ay0;
+        float b2 = -1.0f, b2x = ax0, b2y = ay0;
+        for (int j = 0; j < N; j++) {
+            for (int i = 0; i < N; i++) {
+                float ox = ((float)i / (float)(N - 1) * 2.0f - 1.0f) * srad;
+                float oy = ((float)j / (float)(N - 1) * 2.0f - 1.0f) * srad;
+                if (ox * ox + oy * oy > srad * srad) continue;
+                float sx = ax0 + ox, sy = ay0 + oy;
+                float v = brightAt(p_TexR, p_TexG, p_TexB, p_Width, p_Height, sx, sy);
+                if (v > b1) {
+                    float d1 = _sqrtf((sx - b1x) * (sx - b1x) + (sy - b1y) * (sy - b1y));
+                    if (d1 > ex) { b2 = b1; b2x = b1x; b2y = b1y; }
+                    b1 = v; b1x = sx; b1y = sy;
+                } else if (v > b2) {
+                    float d1 = _sqrtf((sx - b1x) * (sx - b1x) + (sy - b1y) * (sy - b1y));
+                    if (d1 > ex) { b2 = v; b2x = sx; b2y = sy; }
+                }
+            }
+        }
+        float3 r1 = refineLight(p_TexR, p_TexG, p_TexB, p_Width, p_Height, b1x, b1y, cell);
+        peak1 = r1.z;
+        if (r1.z >= minBright) { P1x = r1.x + offX * w; P1y = r1.y + offY * h; }
+        fade1 = trackFade ? sstep(minBright, minBright + 0.25f, r1.z) : 1.0f;
+        if (twoLights) {
+            float3 r2 = refineLight(p_TexR, p_TexG, p_TexB, p_Width, p_Height, b2x, b2y, cell);
+            if (r2.z >= minBright) { P2x = r2.x + offX * w; P2y = r2.y + offY * h; }
+            fade2 = trackFade ? sstep(minBright, minBright + 0.25f, r2.z) : 1.0f;
+            if (b2 < 0.0f) fade2 = 0.0f;
+        }
+    }
+
+    float3 col = flareAt(x, y, P1x, P1y, w, h, pxs, L, F);
+    col = make_float3(col.x * fade1, col.y * fade1, col.z * fade1);
+    if (twoLights) {
+        float3 c2 = flareAt(x, y, P2x, P2y, w, h, pxs, L, F);
+        col = addS(col, c2, fade2 * 0.85f);
+    }
+
+    if (smear > 0.0f) {
+        float span = smearLen * 0.30f * w;
+        float3 acc = make_float3(0.0f, 0.0f, 0.0f);
+        float wsum = 0.0f;
+        float jit = hash1(x * 0.1031f + y * 1.7313f) - 0.5f;
+        for (int i = -32; i <= 32; i++) {
+            float t = ((float)i + jit) / 32.0f;
+            float wt = _expf(-_fabs(t) * 2.2f);
+            float3 c = texAt(p_TexR, p_TexG, p_TexB, p_Width, p_Height, x + t * span, y);
+            float m = _fmaxf(c.x, _fmaxf(c.y, c.z));
+            float k = _fmaxf(m - smearThr, 0.0f) / _fmaxf(m, 1e-4f);
+            float3 tint = (t < 0.0f) ? L.s2 : L.nearC;
+            float3 hc = mix3(make_float3(c.x * k, c.y * k, c.z * k), mul3(make_float3(m * k, m * k, m * k), tint), 0.65f);
+            acc = addS(acc, hc, wt);
+            wsum += wt;
+        }
+        col = addS(col, acc, smear * 6.0f / wsum);
+    }
+
+    float fl = 1.0f + flicker * (hash1((float)TIMELINE_FRAME_INDEX) - 0.5f) * 0.6f;
+    float kk = bright * fl;
+    col = make_float3(col.x * kk, col.y * kk, col.z * kk);
+    if (hueShift != 0.0f) col = hueRotate(col, hueShift);
+    float lum = 0.2126f * col.x + 0.7152f * col.y + 0.0722f * col.z;
+    col = make_float3(_fmaxf(lum + (col.x - lum) * satAmt, 0.0f),
+                      _fmaxf(lum + (col.y - lum) * satAmt, 0.0f),
+                      _fmaxf(lum + (col.z - lum) * satAmt, 0.0f));
+
+    if (showSearch) {
+        float ddx = x - ax0, ddy = y - ay0;
+        float rr = _sqrtf(ddx * ddx + ddy * ddy);
+        float ring = _fabs(rr - srad) < 2.0f * pxs ? 1.0f : 0.0f;
+        float c1 = ((_fabs(x - P1x) < 1.5f * pxs && _fabs(y - P1y) < 25.0f * pxs) || (_fabs(y - P1y) < 1.5f * pxs && _fabs(x - P1x) < 25.0f * pxs)) ? 1.0f : 0.0f;
+        float c2 = 0.0f;
+        if (twoLights) c2 = ((_fabs(x - P2x) < 1.5f * pxs && _fabs(y - P2y) < 25.0f * pxs) || (_fabs(y - P2y) < 1.5f * pxs && _fabs(x - P2x) < 25.0f * pxs)) ? 1.0f : 0.0f;
+        col = addS(col, make_float3(0.2f, 1.0f, 0.3f), ring);
+        col = addS(col, make_float3(1.0f, 0.15f, 0.15f), _fmaxf(c1, c2) * 2.0f);
+        float mx0 = 40.0f * pxs, my0 = 40.0f * pxs, mw = 400.0f * pxs, mh = 14.0f * pxs;
+        if (trackMode == T_BRIGHT && y > my0 && y < my0 + mh && x > mx0 && x < mx0 + mw) {
+            float fx = (x - mx0) / mw * 2.0f;
+            float fill = fx < peak1 ? 1.0f : 0.15f;
+            float mark = _fabs(fx - minBright) < 0.006f ? 1.0f : 0.0f;
+            return make_float3(fill + mark, fill + mark, fill * (1.0f - mark));
+        }
+    }
+
+    if (flareOnly) return col;
+
+    float3 base = make_float3(_tex2D(p_TexR, p_X, p_Y), _tex2D(p_TexG, p_X, p_Y), _tex2D(p_TexB, p_X, p_Y));
+    if (blendMode == B_ADD) return make_float3(base.x + col.x, base.y + col.y, base.z + col.z);
+    return make_float3(base.x + col.x * (1.0f - sat01(base.x)),
+                       base.y + col.y * (1.0f - sat01(base.y)),
+                       base.z + col.z * (1.0f - sat01(base.z)));
+}

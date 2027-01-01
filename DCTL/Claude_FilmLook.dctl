@@ -1,0 +1,211 @@
+// Claude Film Look Toolkit
+// Light (exposure, shadows, highlights, contrast), white balance,
+// saturation, 7-band per-color HSL and a film look (rolloff, toe,
+// subtractive density, split toning, fade).
+// Set Input Space to match your timeline / node color space.
+
+DEFINE_UI_PARAMS(inSpace, Input Space, DCTLUI_COMBO_BOX, 0, { SPACE_DI, SPACE_G24 }, { DaVinci Intermediate, Rec709 Gamma 2.4 })
+
+DEFINE_UI_PARAMS(exposure, Exposure Stops, DCTLUI_SLIDER_FLOAT, 0.0, -4.0, 4.0, 0.01)
+DEFINE_UI_PARAMS(shadows, Shadows, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(highlights, Highlights, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(contrast, Contrast, DCTLUI_SLIDER_FLOAT, 1.1, 0.5, 2.0, 0.01)
+DEFINE_UI_PARAMS(temp, Temperature, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(tint, Tint, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(saturation, Saturation, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 2.0, 0.01)
+
+DEFINE_UI_PARAMS(redHue, Red Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(redSat, Red Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(redLum, Red Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(orgHue, Orange Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(orgSat, Orange Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(orgLum, Orange Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(yelHue, Yellow Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(yelSat, Yellow Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(yelLum, Yellow Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(grnHue, Green Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(grnSat, Green Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(grnLum, Green Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(cyaHue, Cyan Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(cyaSat, Cyan Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(cyaLum, Cyan Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(bluHue, Blue Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(bluSat, Blue Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(bluLum, Blue Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(magHue, Magenta Hue, DCTLUI_SLIDER_FLOAT, 0.0, -30.0, 30.0, 0.5)
+DEFINE_UI_PARAMS(magSat, Magenta Sat, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(magLum, Magenta Lum, DCTLUI_SLIDER_FLOAT, 0.0, -1.0, 1.0, 0.01)
+
+DEFINE_UI_PARAMS(filmOn, Film Look, DCTLUI_CHECK_BOX, 1)
+DEFINE_UI_PARAMS(rolloff, Highlight Rolloff, DCTLUI_SLIDER_FLOAT, 0.5, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(toe, Shadow Toe, DCTLUI_SLIDER_FLOAT, 0.3, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(density, Film Density, DCTLUI_SLIDER_FLOAT, 0.3, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(shHue, Shadow Tint Hue, DCTLUI_SLIDER_FLOAT, 190.0, 0.0, 360.0, 1.0)
+DEFINE_UI_PARAMS(shAmt, Shadow Tint Amount, DCTLUI_SLIDER_FLOAT, 0.2, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(hlHue, Highlight Tint Hue, DCTLUI_SLIDER_FLOAT, 35.0, 0.0, 360.0, 1.0)
+DEFINE_UI_PARAMS(hlAmt, Highlight Tint Amount, DCTLUI_SLIDER_FLOAT, 0.15, 0.0, 1.0, 0.01)
+DEFINE_UI_PARAMS(fade, Fade Black Lift, DCTLUI_SLIDER_FLOAT, 0.15, 0.0, 1.0, 0.01)
+
+#define LOG2E 1.44269504f
+#define PI_F 3.14159265f
+
+__DEVICE__ float log2_(float x) { return _logf(x) * LOG2E; }
+__DEVICE__ float exp2_(float x) { return _powf(2.0f, x); }
+__DEVICE__ float tanh_(float x) { float e = _expf(2.0f * x); return (e - 1.0f) / (e + 1.0f); }
+__DEVICE__ float smooth_(float a, float b, float x) {
+    float t = _fminf(_fmaxf((x - a) / (b - a), 0.0f), 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+__DEVICE__ float decode(float x, int sp) {
+    if (sp == 0) {
+        if (x <= 0.02740668f) return x / 10.44426855f;
+        return exp2_(x / 0.07329248f - 7.0f) - 0.0075f;
+    }
+    return x < 0.0f ? -_powf(-x, 2.4f) : _powf(x, 2.4f);
+}
+__DEVICE__ float encode(float x, int sp) {
+    if (sp == 0) {
+        if (x <= 0.00262409f) return x * 10.44426855f;
+        return (log2_(x + 0.0075f) + 7.0f) * 0.07329248f;
+    }
+    return _powf(_fmaxf(x, 0.0f), 1.0f / 2.4f);
+}
+
+__DEVICE__ float tone(float x, float shd, float hil, float con, int film, float roll, float toeAmt) {
+    float e = log2_(_fmaxf(x, 1.0e-6f) / 0.18f);
+    float wsh = 1.0f / (1.0f + _expf(1.5f * (e + 1.0f)));
+    float whl = 1.0f / (1.0f + _expf(-1.5f * (e - 1.0f)));
+    e += 1.5f * shd * wsh + 1.5f * hil * whl;
+    e *= con;
+    if (film) {
+        if (roll > 0.0f) {
+            float S = 4.0f - 2.5f * roll;
+            float H = 2.5f;
+            if (e > S) e = S + H * tanh_((e - S) / H);
+        }
+        if (toeAmt > 0.0f) {
+            float T = -(6.0f - 2.5f * toeAmt);
+            float H = 2.5f;
+            if (e < T) e = T - H * tanh_((T - e) / H);
+        }
+    }
+    return 0.18f * exp2_(e);
+}
+
+__DEVICE__ float3 rgb2hsv(float r, float g, float b) {
+    float mx = _fmaxf(r, _fmaxf(g, b));
+    float mn = _fminf(r, _fminf(g, b));
+    float d = mx - mn;
+    float h = 0.0f;
+    if (d > 1.0e-6f) {
+        if (mx == r)      h = 60.0f * _fmod((g - b) / d + 6.0f, 6.0f);
+        else if (mx == g) h = 60.0f * ((b - r) / d + 2.0f);
+        else              h = 60.0f * ((r - g) / d + 4.0f);
+    }
+    float s = mx > 1.0e-6f ? d / mx : 0.0f;
+    return make_float3(h, s, mx);
+}
+__DEVICE__ float3 hsv2rgb(float h, float s, float v) {
+    h = _fmod(_fmod(h, 360.0f) + 360.0f, 360.0f) / 60.0f;
+    float c = v * s;
+    float x = c * (1.0f - _fabs(_fmod(h, 2.0f) - 1.0f));
+    float m = v - c;
+    float r, g, b;
+    if (h < 1.0f)      { r = c; g = x; b = 0.0f; }
+    else if (h < 2.0f) { r = x; g = c; b = 0.0f; }
+    else if (h < 3.0f) { r = 0.0f; g = c; b = x; }
+    else if (h < 4.0f) { r = 0.0f; g = x; b = c; }
+    else if (h < 5.0f) { r = x; g = 0.0f; b = c; }
+    else               { r = c; g = 0.0f; b = x; }
+    return make_float3(r + m, g + m, b + m);
+}
+
+__DEVICE__ float band(float h, float center, float width) {
+    float d = _fabs(h - center);
+    d = _fminf(d, 360.0f - d);
+    if (d >= width) return 0.0f;
+    return 0.5f + 0.5f * _cosf(PI_F * d / width);
+}
+
+__DEVICE__ float luma(float r, float g, float b) { return 0.2126f * r + 0.7152f * g + 0.0722f * b; }
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    int sp = (inSpace == SPACE_DI) ? 0 : 1;
+    int film = filmOn;
+
+    float r = decode(p_R, sp);
+    float g = decode(p_G, sp);
+    float b = decode(p_B, sp);
+
+    float gr = 1.0f + 0.2f * temp;
+    float gb = 1.0f - 0.2f * temp;
+    float gg = 1.0f - 0.2f * tint;
+    float k = 1.0f / luma(gr, gg, gb);
+    r *= gr * k; g *= gg * k; b *= gb * k;
+
+    float ex = exp2_(exposure);
+    r *= ex; g *= ex; b *= ex;
+
+    r = tone(r, shadows, highlights, contrast, film, rolloff, toe);
+    g = tone(g, shadows, highlights, contrast, film, rolloff, toe);
+    b = tone(b, shadows, highlights, contrast, film, rolloff, toe);
+
+    r = encode(r, sp); g = encode(g, sp); b = encode(b, sp);
+    float pivot = encode(0.18f, sp);
+
+    float3 hsv = rgb2hsv(_fmaxf(r, 0.0f), _fmaxf(g, 0.0f), _fmaxf(b, 0.0f));
+    if (hsv.y > 1.0e-4f) {
+        float h = hsv.x;
+        float w0 = band(h,   0.0f, 40.0f);
+        float w1 = band(h,  30.0f, 30.0f);
+        float w2 = band(h,  60.0f, 40.0f);
+        float w3 = band(h, 120.0f, 60.0f);
+        float w4 = band(h, 180.0f, 60.0f);
+        float w5 = band(h, 240.0f, 60.0f);
+        float w6 = band(h, 300.0f, 60.0f);
+        float dh = w0*redHue + w1*orgHue + w2*yelHue + w3*grnHue + w4*cyaHue + w5*bluHue + w6*magHue;
+        float ds = w0*redSat + w1*orgSat + w2*yelSat + w3*grnSat + w4*cyaSat + w5*bluSat + w6*magSat;
+        float dl = w0*redLum + w1*orgLum + w2*yelLum + w3*grnLum + w4*cyaLum + w5*bluLum + w6*magLum;
+        float cw = smooth_(0.0f, 0.25f, hsv.y);
+        float nh = h + dh * cw;
+        float ns = _fminf(_fmaxf(hsv.y * (1.0f + ds), 0.0f), 1.0f);
+        float nv = hsv.z * (1.0f + 0.5f * dl * cw);
+        float3 c = hsv2rgb(nh, ns, nv);
+        r = c.x; g = c.y; b = c.z;
+    }
+
+    float Y = luma(r, g, b);
+    r = Y + (r - Y) * saturation;
+    g = Y + (g - Y) * saturation;
+    b = Y + (b - Y) * saturation;
+
+    if (film) {
+        float mx = _fmaxf(r, _fmaxf(g, b));
+        float mn = _fminf(r, _fminf(g, b));
+        float chroma = _fmaxf(mx - mn, 0.0f);
+        float dens = 1.0f - 0.6f * density * chroma;
+        r *= dens; g *= dens; b *= dens;
+
+        Y = luma(r, g, b);
+        float wS = 1.0f - smooth_(0.0f, pivot * 1.2f, Y);
+        float wH = smooth_(pivot, _fminf(pivot * 2.2f, 1.0f), Y);
+        float3 sc = hsv2rgb(shHue, 1.0f, 1.0f);
+        float3 hc = hsv2rgb(hlHue, 1.0f, 1.0f);
+        float sY = luma(sc.x, sc.y, sc.z);
+        float hY = luma(hc.x, hc.y, hc.z);
+        float sa = 0.12f * shAmt * wS;
+        float ha = 0.12f * hlAmt * wH;
+        r += (sc.x - sY) * sa + (hc.x - hY) * ha;
+        g += (sc.y - sY) * sa + (hc.y - hY) * ha;
+        b += (sc.z - sY) * sa + (hc.z - hY) * ha;
+
+        float lift = 0.08f * fade;
+        r = lift + r * (1.0f - lift);
+        g = lift + g * (1.0f - lift);
+        b = lift + b * (1.0f - lift);
+    }
+
+    return make_float3(r, g, b);
+}

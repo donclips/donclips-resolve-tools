@@ -1,0 +1,15 @@
+// DG PowerGrade - Bleach Bypass at 20% (denser, punchier, less digital). Works on DaVinci Intermediate values.
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    const float mixAmt = 0.20f;
+    const float pivot = 0.336f;
+    float L = 0.2742f * p_R + 0.8742f * p_G - 0.1484f * p_B;
+    // silver retained: desaturate + contrast
+    float r = L + (p_R - L) * 0.35f;
+    float g = L + (p_G - L) * 0.35f;
+    float b = L + (p_B - L) * 0.35f;
+    r = pivot + (r - pivot) * 1.35f;
+    g = pivot + (g - pivot) * 1.35f;
+    b = pivot + (b - pivot) * 1.35f;
+    return make_float3(p_R + (r - p_R) * mixAmt, p_G + (g - p_G) * mixAmt, p_B + (b - p_B) * mixAmt);
+}

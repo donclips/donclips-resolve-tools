@@ -1,0 +1,42 @@
+// DG PowerGrade - Soft Bloom (input/output: DaVinci WG / Intermediate)
+// Wide, neutral glow from highlights for a softer, filmic top end.
+
+__DEVICE__ float di_dec(float y) {
+    return y <= 0.02740668f ? y / 10.44426855f : _exp2f(y / 0.07329248f - 7.0f) - 0.0075f;
+}
+__DEVICE__ float di_enc(float x) {
+    return x <= 0.00262409f ? x * 10.44426855f : (_log2f(_fmaxf(x + 0.0075f, 1e-6f)) + 7.0f) * 0.07329248f;
+}
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB)
+{
+    const float thr = 0.45f;
+    const float strength = 0.12f;
+    const float radius = 0.035f * (float)p_Width;
+    float r0 = di_dec(_tex2D(p_TexR, p_X, p_Y));
+    float g0 = di_dec(_tex2D(p_TexG, p_X, p_Y));
+    float b0 = di_dec(_tex2D(p_TexB, p_X, p_Y));
+
+    float ar = 0.0f, ag = 0.0f, ab = 0.0f, wsum = 0.0f;
+    for (int ring = 1; ring <= 6; ring++) {
+        float t = (float)ring / 6.0f;
+        float rr = radius * t;
+        float w = _expf(-2.5f * t * t);
+        for (int a = 0; a < 12; a++) {
+            float ang = (float)a * 0.5235988f + (float)ring * 0.53f;
+            int sx = (int)((float)p_X + rr * _cosf(ang));
+            int sy = (int)((float)p_Y + rr * _sinf(ang));
+            sx = sx < 0 ? 0 : (sx > p_Width - 1 ? p_Width - 1 : sx);
+            sy = sy < 0 ? 0 : (sy > p_Height - 1 ? p_Height - 1 : sy);
+            float rs = di_dec(_tex2D(p_TexR, sx, sy));
+            float gs = di_dec(_tex2D(p_TexG, sx, sy));
+            float bs = di_dec(_tex2D(p_TexB, sx, sy));
+            float lum = 0.2742f * rs + 0.8742f * gs - 0.1484f * bs;
+            float k = _fmaxf(lum - thr, 0.0f) / _fmaxf(lum, 1e-4f);
+            ar += rs * k * w; ag += gs * k * w; ab += bs * k * w;
+            wsum += w;
+        }
+    }
+    float inv = strength / _fmaxf(wsum, 1e-6f);
+    return make_float3(di_enc(r0 + ar * inv), di_enc(g0 + ag * inv), di_enc(b0 + ab * inv));
+}
